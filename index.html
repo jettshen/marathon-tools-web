@@ -192,6 +192,7 @@ function compute(){      // 更新標籤立即顯示,計算送到伺服器(稍�
 }
 async function doCompute(){
   const target=parseT($('target').value); if(!target) return;
+  if(target<1200||target>43200){ reqId++; showMsg('目標時間需介於 0:20:00 與 12:00:00 之間'+(model?'(畫面為上一次的結果)':'')); return; }   // 先在本機擋掉,不浪費請求
   const body={target,split:+$('split').value,sens:+$('sens').value,tsens:+$('tsens').value,wrist:+$('wrist').value||220,wf:Math.max(0,+$('wfac').value)||0};
   if(gpxProfile) body.custom={dist:gpxProfile.dist,anchors:gpxProfile.anchors,route:gpxProfile.route}; else body.race=raceSel.value;
   const my=++reqId;
