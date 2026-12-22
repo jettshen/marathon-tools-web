@@ -212,7 +212,10 @@
   <section class="card" id="wizCard">
     <h2><span class="bdg">1</span>快速規劃</h2>
     <div class="grid">
-      <div><label>出發地</label><select data-t="originId"></select></div>
+      <div style="grid-column:1/-1"><label>出發地(可自己輸入,或點下面的縣市)</label>
+        <input data-t="origin" type="text" list="originList" id="wizOrigin" placeholder="例:台中市,或任何你住的城市" autocomplete="off"><datalist id="originList"></datalist>
+        <div id="originChips" class="noprint" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div></div>
+      <div><label>國際賽事的出發機場</label><select id="wizAirport"><option value="">自動(離出發地最近)</option><option value="TPE">桃園機場</option><option value="KHH">高雄小港機場</option></select></div>
       <div><label>馬拉松</label><select data-t="raceId"><option value="">請選擇賽事…</option></select></div>
       <div><label>提早幾天抵達</label><input data-t="early" type="number" min="0" max="14"></div>
       <div><label>賽後留幾天</label><input data-t="after" type="number" min="0" max="14"></div>
@@ -374,7 +377,9 @@ async function ensureRace(id){ if(!id||RD[id])return; const d=await api('trip-pl
 async function loadList(){
   const d=await api('races-list',{});
   ORIGINS=Object.fromEntries(d.origins.map(o=>[o.id,{label:o.label,city:o.city,airportName:o.airport_name,iata:o.iata,mode:o.mode,min:o.minutes}]));
-  document.querySelector('[data-t=originId]').innerHTML=Object.entries(ORIGINS).map(([k,o])=>`<option value="${k}">${o.label}</option>`).join('');
+  const tw=Object.entries(ORIGINS).filter(([k])=>k.startsWith('tw-')&&!k.endsWith('~alt'));
+  $('originList').innerHTML=tw.map(([k,o])=>`<option value="${esc(o.label)}">`).join('');
+  $('originChips').innerHTML=tw.map(([k,o])=>`<button type="button" class="alt" data-chip="${esc(o.label)}" style="padding:5px 10px;font-size:13px;border-radius:999px;box-shadow:none">${esc(o.label)}</button>`).join('');
   document.querySelector('[data-t=raceId]').innerHTML='<option value="">請選擇賽事…</option>'+d.races.map(r=>`<option value="${r.id}">${r.name} · ${String(r.next_date).replace(/-/g,'/')}</option>`).join('');
 }
 
@@ -617,7 +622,7 @@ function renderFlow(){
   renderSummary(); renderTimeline(); renderTodo(); renderRace(); setPage(curPage,true);
 }
 function renderSummary(){
-  const t=state.trip, R=RD[t.raceId], O=ORIGINS[t.originId]||ORIGINS.tpe;
+  const t=state.trip, R=RD[t.raceId], O=getOrigin(t);
   const arrive=t.arrive||addDays(t.date,-(+t.early||0)), depart=t.depart||addDays(t.date,+t.after||0), nights=Math.max(0,dayDiff(depart,arrive)), tz=+t.tz||0;
   $('summaryCard').innerHTML=`<h2>${esc(R.name)} · ${dayLabel(t.date)}</h2>
     <div class="sum"><div>路線<b>${esc(O.city)} → ${esc(R.city)}</b></div><div>出發<b>${dayLabel(arrive)}</b></div><div>返程<b>${dayLabel(depart)}</b></div><div>住宿<b>${nights} 晚</b></div>${tz&&!(arrive>=t.date&&depart<=t.date)?`<div>時差<b>${tz>0?'+':''}${tz} 小時</b></div>`:''}</div>
@@ -648,7 +653,7 @@ function renderTimeline(){
   $('timelineCard').innerHTML=h+'</div></div>';
 }
 function renderTodo(){
-  const t=state.trip, R=RD[t.raceId], O=ORIGINS[t.originId]||ORIGINS.tpe;
+  const t=state.trip, R=RD[t.raceId], O=getOrigin(t);
   const arrive=t.arrive||addDays(t.date,-(+t.early||0)), depart=t.depart||addDays(t.date,+t.after||0), people=Math.max(1,+t.people||1);
   const bibDone=arrive>=t.date, sameCity=R.domestic&&(O.city===R.city||(R.near||[]).includes(O.city)), items=[];
   if(bibDone){
@@ -679,9 +684,21 @@ $('todoCard').addEventListener('change',async e=>{
   t[p+k]=e.target.value;
   try{ await applyDep(p); showMsg(''); }catch(err){ showMsg('無法更新交通:'+err.message); }
 });
+const normPlace=x=>String(x||'').trim().replace(/臺/g,'台');
+function makeCustomOrigin(id,text){ const city=normPlace(text)||'出發地'; return id==='custom-khh'?{label:city,city,airportName:'高雄小港機場',iata:'KHH',mode:'客運',min:60}:{label:city,city,airportName:'桃園機場',iata:'TPE',mode:'高鐵',min:120}; }
+function getOrigin(t){ const id=t.originId||''; return ORIGINS[id]||(id.startsWith('custom')?makeCustomOrigin(id,t.origin):ORIGINS.tpe); }
+// 依輸入文字與機場選擇,決定 originId(縣市名稱符合就用內建資料,否則視為自行輸入)
+function resolveOrigin(text,airport){
+  const q=normPlace(text); if(!q) return '';
+  const tw=Object.entries(ORIGINS).filter(([k])=>k.startsWith('tw-')&&!k.endsWith('~alt'));
+  const hit=tw.find(([k,o])=>normPlace(o.label)===q)||tw.find(([k,o])=>normPlace(o.label).replace(/[市縣]$/,'')===q);
+  if(hit){ const [k,o]=hit; return (airport&&o.iata!==airport&&ORIGINS[k+'~alt'])?k+'~alt':k; }
+  return airport==='KHH'?'custom-khh':'custom';
+}
+$('originChips').addEventListener('click',e=>{ const b=e.target.closest('[data-chip]'); if(!b)return; const v=b.dataset.chip; state.trip.origin=v; document.querySelectorAll('[data-t=origin]').forEach(el=>el.value=v); save(); });
 async function runWizard(){
   const t=state.trip;
-  if(!t.raceId){alert('請先選擇馬拉松');return;} if(!ORIGINS[t.originId]){alert('請先選擇出發地');return;}
+  if(!t.raceId){alert('請先選擇馬拉松');return;} t.originId=resolveOrigin(t.origin,$('wizAirport').value); if(!t.originId){alert('請輸入或點選出發地');return;}
   if((state.events.length||state.legs.length)&&!confirm('會用新的規劃取代目前的行程與交通段落(預算與清單保留),要繼續嗎?'))return;
   const b=$('btnWiz'); b.disabled=true;
   try{
@@ -710,6 +727,7 @@ const evBind=(t,f)=>[$('events'),$('evEve')].forEach(el=>el.addEventListener(t,f
 const legBind=(t,f)=>[$('legs'),$('legsEve')].forEach(el=>el.addEventListener(t,f));
 document.querySelectorAll('[data-t]').forEach(el=>el.addEventListener('input',()=>{
   const k=el.dataset.t; state.trip[k]=k==='people'?Math.max(1,+el.value||1):(el.type==='number'?(parseFloat(el.value)||0):el.value);
+  if(k==='origin')document.querySelectorAll('[data-t=origin]').forEach(o=>{if(o!==el)o.value=el.value;});
   updateWristLink(); renderDep(); renderFlow(); if(k==='people')renderTotals(); if(k==='date'||k==='tz')renderEvents(); save();
 }));
 evBind('input',e=>{ const row=e.target.closest('[data-id]'); if(!row||!e.target.dataset.f)return; const o=byId(state.events,row.dataset.id); o[e.target.dataset.f]=e.target.value; save(); });
