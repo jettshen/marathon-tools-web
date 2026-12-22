@@ -218,7 +218,7 @@ function render(){
     h+=`<tr><td>${Number.isInteger(s.km)?s.km:s.km.toFixed(3)}</td><td><b>${fmtP(s.pace)}</b></td><td>${fmtT(s.cum)}</td><td class="${cls}">${arrow} ${s.g.toFixed(1)}%</td><td>${fmtP(s.watch)}</td><td>${s.turns||''}</td></tr>`;
   });
   $('tbl').innerHTML=h;
-  $('srcNote').textContent = gpxProfile ? '路線資料:你上傳的 GPX(已平滑處理)。' : (m.res.srcNote ? '路線資料:'+m.res.srcNote+'。非主辦單位官方檔案,每年路線可能微調,賽前請核對官方公告。' : '內建海拔為估算的示意資料,非官方 GPX;正式使用前請上傳該賽事 GPX。');
+  $('srcNote').textContent = gpxProfile ? '路線資料:你上傳的 GPX(已平滑處理)。' : (m.res.srcNote ? '路線資料:'+m.res.srcNote.replace(/^路線[:：]/,'')+'。非主辦單位官方檔案,每年路線可能微調,賽前請核對官方公告。' : '內建海拔為估算的示意資料,非官方 GPX;正式使用前請上傳該賽事 GPX。');
   drawProfile(); buildBand(); analyzeAndDrawMap(); writeUrl();
 }
 
