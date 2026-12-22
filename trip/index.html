@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<!--
+  賽事旅行規劃
+  © 2026 jettshen. All rights reserved. 版權所有,保留一切權利。
+  未經書面授權,不得複製、修改、散布或用於商業用途。
+  賽事名稱、日期等公開資訊,權利歸各主辦單位所有。
+-->
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>賽事旅行規劃</title>
+<meta name="description" content="選擇馬拉松與出發地,自動排出出發、領物、賽日到返程的行程時間軸與賽日計畫,可列印、匯出 Excel。">
+<meta name="author" content="jettshen">
+<meta name="copyright" content="© 2026 jettshen. All rights reserved.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="賽事旅行規劃">
+<meta property="og:description" content="選擇馬拉松與出發地,自動排出出發、領物、賽日到返程的行程時間軸與賽日計畫,可列印、匯出 Excel。">
+<meta property="og:locale" content="zh_TW">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%83%3C/text%3E%3C/svg%3E">
+<link rel="canonical" href="https://jettshen.github.io/marathon-tools-web/trip/">
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1f24; --mute:#6b7380; --acc:#e4572e; --line:#e3e6ea; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; background:var(--bg); color:var(--ink); }
+  header { max-width:1200px; margin:0 auto; padding:20px 16px 8px; }
+  h1 { margin:0 0 4px; font-size:22px; }
+  header p { margin:0; color:var(--mute); font-size:14px; }
+  header a { color:var(--acc); }
+  main { max-width:1200px; margin:0 auto; padding:8px 16px 40px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  h2 { margin:0 0 14px; padding-bottom:10px; border-bottom:2px solid var(--line); font-size:17px; }
+  h3 { margin:14px 0 6px; font-size:14px; color:var(--mute); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+  label { display:block; font-size:13px; color:var(--mute); margin-bottom:4px; }
+  input,select { width:100%; padding:8px; font-size:15px; border:1px solid var(--line); border-radius:8px; background:#fff; font-family:inherit; color:var(--ink); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; align-items:center; }
+  .btn,button { padding:9px 14px; font-size:14px; border:0; border-radius:8px; background:var(--acc); color:#fff; cursor:pointer; text-decoration:none; display:inline-block; font-family:inherit; }
+  .btn.alt,button.alt { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  button.x { background:none; color:var(--mute); padding:6px 8px; border:0; }
+  .ev,.bd,.add { display:flex; gap:6px; align-items:center; margin-bottom:6px; flex-wrap:wrap; }
+  .ev input[type=time] { width:128px; } .ev input[type=date] { width:140px; } .ev select { width:84px; }
+  .ev .grow { flex:1; min-width:120px; }
+  .ev { border-left:4px solid var(--c,#aaa); padding-left:6px; }
+  .c-交通{--c:#4c6ef5} .c-住宿{--c:#7950f2} .c-領物{--c:#f08c00} .c-跑步{--c:#2b8a3e} .c-比賽{--c:#e4572e} .c-飲食{--c:#e64980} .c-其他{--c:#868e96}
+  .bd select { width:90px; } .bd .grow { flex:1; min-width:120px; } .bd input[type=number] { width:120px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; font-size:13px; color:var(--mute); }
+  .chips span { background:var(--bg); border-radius:999px; padding:3px 10px; }
+  .sum { display:flex; gap:24px; flex-wrap:wrap; margin-top:10px; font-size:13px; color:var(--mute); }
+  .sum b { display:block; font-size:20px; color:var(--ink); }
+  .ck { display:flex; align-items:center; gap:8px; padding:3px 0; font-size:15px; }
+  .ck input { width:auto; } .ck.done span { text-decoration:line-through; color:var(--mute); }
+  .ck button { margin-left:auto; }
+  canvas { width:100%; display:block; background:#fafbfc; border-radius:8px; }
+  .note { font-size:12px; color:var(--mute); line-height:1.6; }
+  .hint { color:var(--mute); font-size:14px; padding:8px 0; }
+  .only-print { display:none; }
+  .tabs { display:flex; gap:8px; }
+  .tabs button { background:#fff; color:var(--ink); border:1px solid var(--line); flex:1; padding:12px; font-size:16px; }
+  .tabs button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .pane { display:grid; gap:16px; } .pane[hidden] { display:none; }
+  .lg { display:flex; gap:6px; align-items:center; margin-bottom:6px; flex-wrap:wrap; }
+  .lg input[type=date] { width:128px; } .lg input[type=time] { width:116px; } .lg select { width:92px; } .lg .grow { flex:1; min-width:90px; } .lg .ar { color:var(--mute); } .lg .note-in { flex:1 1 100%; }
+  .lgh { font-size:12px; color:var(--mute); margin-bottom:2px; } .lgh span { display:inline-block; }
+  .ev.ro { border-left-color:var(--c); background:#f8f9fb; padding:6px 8px; font-size:14px; gap:10px; }
+  .ev.ro .t { width:60px; font-variant-numeric:tabular-nums; } .ev.ro .tag { color:var(--mute); font-size:12px; }
+  .c-景點{--c:#0b7285}
+  .plan { display:flex; gap:10px; flex-wrap:wrap; align-items:stretch; margin-top:12px; }
+  .plan .st { flex:1; min-width:150px; background:var(--bg); border-radius:10px; padding:10px 12px; border-left:4px solid var(--acc); }
+  .plan .st small { display:block; color:var(--mute); font-size:12px; }
+  .plan .st b { font-size:22px; font-variant-numeric:tabular-nums; } .plan .st span { display:block; font-size:12px; color:var(--mute); margin-top:2px; }
+  details.adv > summary { cursor:pointer; list-style:none; background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; font-weight:600; color:var(--mute); }
+  details.adv[open] > summary { color:var(--ink); } .advbody { display:grid; gap:16px; margin-top:12px; }
+  .days { column-width:340px; column-gap:40px; column-rule:1px solid #c9ced6; margin-top:6px; }
+  .day { margin:0 0 22px; padding-bottom:18px; border-bottom:1px dashed #c9ced6; break-inside:avoid; }
+  .day:last-child { border-bottom:0; }
+  .dh { display:flex; align-items:baseline; gap:8px; padding-bottom:6px; border-bottom:2px solid #c9ced6; }
+  .dh b { font-size:18px; } .dh span { font-size:12px; background:var(--bg); border-radius:999px; padding:2px 10px; color:var(--mute); }
+  .dh span.race { background:var(--acc); color:#fff; }
+  .tl { display:flex; gap:10px; padding:7px 0; border-bottom:1px solid #f0f1f3; align-items:flex-start; }
+  .tl .tm { width:52px; font-variant-numeric:tabular-nums; font-weight:600; flex:none; } .tl .ic { width:24px; text-align:center; flex:none; }
+  .tl .tx b { font-weight:600; font-size:15px; } .tl .tx small { display:block; color:var(--mute); font-size:12px; line-height:1.5; }
+  .tl.key .tx b { color:var(--acc); } .tl.move .tx b { font-weight:500; }
+  .todo { margin:0; padding:0; list-style:none; counter-reset:n; } .todo > li { counter-increment:n; padding:14px 0 14px 34px; position:relative; border-bottom:1px solid #c9ced6; } .todo > li:last-child { border-bottom:0; }
+  .todo > li::before { content:counter(n); position:absolute; left:0; top:14px; width:24px; height:24px; border-radius:50%; background:var(--acc); color:#fff; text-align:center; line-height:24px; font-size:13px; }
+  .todo b { font-size:15px; } .todo p { margin:3px 0; font-size:13px; color:var(--mute); line-height:1.6; } .todo .inl { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:6px; } .todo .inl label { margin:0; } .todo .inl input { width:130px; }
+  .stay { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:8px; }
+  .stay b { font-size:15px; } .stay p { margin:4px 0; font-size:14px; line-height:1.6; }
+  .tag { display:inline-block; font-size:11px; border-radius:999px; padding:1px 8px; margin-left:6px; background:#e7f5ff; color:#1971c2; } .tag.inf { background:#fff4e0; color:#b35c00; }
+  .links a { margin-right:12px; font-size:13px; color:var(--acc); }
+  .facts { font-size:14px; line-height:1.8; padding-left:18px; margin:6px 0; }
+  .warn { margin-top:8px; font-size:13px; color:#b35c00; background:#fff4e0; border-radius:8px; padding:8px 10px; }
+  details.tips summary { cursor:pointer; font-weight:600; font-size:17px; } details.tips ul { margin:8px 0 0; padding-left:20px; line-height:1.8; font-size:14px; } details.tips li b { color:var(--ink); }
+  @media (max-width:700px){ .lgh { display:none; } }
+  @page { size:A4 portrait; margin:10mm; }
+
+  /* ===== 視覺改版(螢幕用) ===== */
+  :root { --bg:#f1f3f7; --navy:#14213d; --navy2:#1d3557; --acc:#ff5a36; --acc2:#ff8a4c; --line:#e4e8ef; }
+  body { background:var(--bg); }
+  header.hero { max-width:none; margin:0; padding:0; }
+  .hero { background:linear-gradient(135deg,#14213d 0%,#1d3557 55%,#2b4c7e 100%); color:#fff; position:relative; overflow:hidden; }
+  .hero::after { content:""; position:absolute; right:-60px; top:-60px; width:300px; height:300px; border-radius:50%; background:radial-gradient(circle,rgba(255,138,76,.55),rgba(255,90,54,0) 70%); }
+  .hero .in { max-width:1200px; margin:0 auto; padding:34px 16px 78px; position:relative; z-index:1; }
+  .hero h1 { font-size:30px; letter-spacing:.5px; margin:0 0 8px; }
+  .hero p { color:#c5d0e6; font-size:15px; max-width:640px; line-height:1.7; }
+  .hero a.pill { display:inline-block; margin-top:14px; padding:7px 14px; border-radius:999px; border:1px solid rgba(255,255,255,.4); color:#fff; text-decoration:none; font-size:13px; }
+  .hero a.pill:hover { background:rgba(255,255,255,.12); }
+  main { margin-top:-56px; position:relative; z-index:2; }
+  .card { border:0; border-radius:16px; padding:22px; box-shadow:0 2px 6px rgba(20,33,61,.06),0 12px 30px rgba(20,33,61,.07); }
+  h2 { border:0; padding:0; margin:0 0 16px; font-size:19px; color:var(--navy); display:flex; align-items:center; gap:10px; }
+  .bdg { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; background:linear-gradient(135deg,var(--acc),var(--acc2)); color:#fff; font-size:14px; font-weight:700; flex:none; }
+  input,select { border:1.5px solid var(--line); border-radius:10px; padding:11px 12px; background:#fbfcfe; transition:border-color .15s, box-shadow .15s; }
+  input:focus,select:focus { outline:0; border-color:var(--acc); box-shadow:0 0 0 3px rgba(255,90,54,.15); background:#fff; }
+  .btn,button { border-radius:10px; padding:11px 18px; font-weight:600; background:linear-gradient(135deg,var(--acc),var(--acc2)); box-shadow:0 4px 12px rgba(255,90,54,.28); transition:transform .1s, box-shadow .15s; }
+  .btn:hover,button:hover { transform:translateY(-1px); }
+  .btn.alt,button.alt { background:#fff; color:var(--navy); border:1.5px solid var(--line); box-shadow:none; }
+  #btnWiz { font-size:16px; padding:13px 26px; }
+  #wizDate { background:#fff7f3; border:1px solid #ffe0d3; border-radius:12px; padding:12px 14px; font-size:13px; line-height:1.8; color:#5b4a42; }
+  /* 摘要:深色統計卡 */
+  #summaryCard { background:linear-gradient(135deg,var(--navy),var(--navy2)); color:#fff; }
+  #summaryCard h2 { color:#fff; font-size:22px; }
+  #summaryCard .sum { gap:12px; margin-top:0; }
+  #summaryCard .sum > div { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12); border-radius:12px; padding:12px 16px; color:#aebbd6; min-width:120px; }
+  #summaryCard .sum b { color:#fff; font-size:20px; margin-top:2px; }
+  #summaryCard .btn.alt,#summaryCard button.alt { background:rgba(255,255,255,.1); color:#fff; border-color:rgba(255,255,255,.3); }
+  /* 時間軸:每天一張卡,左側垂直線與彩色圓點 */
+  .days { column-width:330px; column-gap:20px; column-rule:0; }
+  .day { background:#f8f9fc; border:1px solid var(--line); border-radius:14px; padding:14px 16px 6px; margin:0 0 20px; break-inside:avoid; }
+  .day.race { background:#fff7f3; border-color:#ffc9b5; box-shadow:0 6px 18px rgba(255,90,54,.12); }
+  .day:last-child { border:1px solid var(--line); } .day.race:last-child { border-color:#ffc9b5; }
+  .dh { border:0; padding:0 0 10px; align-items:center; } .dh b { font-size:20px; color:var(--navy); }
+  .dh span { background:#e7ebf3; color:#51607a; font-weight:600; } .dh span.race { background:linear-gradient(135deg,var(--acc),var(--acc2)); color:#fff; }
+  .tl { position:relative; border:0; padding:8px 0 8px 22px; margin-left:6px; border-left:2px solid #d6dcea; gap:8px; }
+  .tl::before { content:""; position:absolute; left:-7px; top:13px; width:12px; height:12px; border-radius:50%; background:var(--c,#98a2b8); border:2px solid #fff; box-shadow:0 0 0 1px var(--c,#98a2b8); }
+  .tl:last-child { border-left-color:transparent; }
+  .tl .tm { width:46px; color:var(--navy); font-size:15px; }
+  .tl.move { --c:#4c6ef5; } .tl.key { --c:#ff5a36; } .tl.key .tx b { font-size:16px; }
+  .tl.c-住宿{--c:#7950f2} .tl.c-領物{--c:#f08c00} .tl.c-跑步{--c:#2b8a3e} .tl.c-比賽{--c:#ff5a36} .tl.c-飲食{--c:#e64980} .tl.c-景點{--c:#0b7285}
+  /* 待辦 */
+  .todo > li { border:0; background:#f8f9fc; border-radius:14px; padding:16px 16px 14px 54px; margin-bottom:12px; }
+  .todo > li::before { left:16px; top:16px; width:28px; height:28px; line-height:28px; background:linear-gradient(135deg,var(--acc),var(--acc2)); font-weight:700; }
+  .stay { background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 1px 3px rgba(20,33,61,.05); }
+  details.adv > summary { border:0; border-radius:14px; box-shadow:0 2px 6px rgba(20,33,61,.06); color:var(--navy); }
+  .tabs button { border-radius:12px; } .tabs button.on { background:linear-gradient(135deg,var(--acc),var(--acc2)); }
+  @media (max-width:700px){ .hero .in { padding:24px 16px 66px; } .hero h1 { font-size:24px; } .card { padding:16px; } }
+
+  .pages { display:flex; gap:10px; }
+  .pages button { flex:1; background:#fff; color:var(--navy); border:2px solid transparent; box-shadow:0 2px 8px rgba(20,33,61,.08); font-size:16px; padding:14px; }
+  .pages button.on { background:linear-gradient(135deg,var(--acc),var(--acc2)); color:#fff; box-shadow:0 6px 16px rgba(255,90,54,.3); }
+  .pg { display:grid; gap:16px; } .pg[hidden] { display:none; }
+  .rhead { display:flex; flex-wrap:wrap; gap:18px; align-items:center; justify-content:space-between; background:linear-gradient(135deg,#fff3ec,#fff); border:1px solid #ffd7c6; border-radius:16px; padding:18px 20px; margin-bottom:18px; }
+  .rhead .big { font-size:46px; font-weight:800; color:var(--acc); line-height:1; font-variant-numeric:tabular-nums; }
+  .rhead small { display:block; color:var(--mute); font-size:12px; margin-bottom:4px; }
+  .rhead h3 { margin:0; font-size:22px; color:var(--navy); }
+  .keys { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-bottom:22px; }
+  .keys div { background:#f4f6fb; border-radius:12px; padding:10px 12px; border-top:3px solid var(--c,#98a2b8); }
+  .keys div.go { background:#fff3ec; } .keys small { display:block; font-size:12px; color:var(--mute); } .keys b { font-size:22px; font-variant-numeric:tabular-nums; color:var(--navy); }
+  .rgrid { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:22px; align-items:start; }
+  @media (max-width:860px){ .rgrid { grid-template-columns:1fr; } }
+  .rt { position:relative; margin:0; padding:0; list-style:none; }
+  .rt li { position:relative; display:grid; grid-template-columns:62px 1fr; gap:10px; padding:0 0 18px 22px; border-left:3px solid #d6dcea; margin-left:8px; }
+  .rt li:last-child { border-left-color:transparent; padding-bottom:0; }
+  .rt li::before { content:""; position:absolute; left:-9px; top:4px; width:15px; height:15px; border-radius:50%; background:var(--c,#98a2b8); border:3px solid #fff; box-shadow:0 0 0 2px var(--c,#98a2b8); }
+  .rt .tm { font-size:19px; font-weight:700; color:var(--navy); font-variant-numeric:tabular-nums; }
+  .rt .tx b { font-size:16px; } .rt .tx small { display:block; color:var(--mute); font-size:13px; line-height:1.6; margin-top:2px; }
+  .rt li.go { --c:#ff5a36; } .rt li.go .tx b { color:var(--acc); font-size:20px; }
+  .rt li.mv { --c:#4c6ef5; } .rt li.c-飲食 { --c:#e64980; } .rt li.c-比賽 { --c:#ff5a36; }
+  .rt .gap { grid-column:1/-1; font-size:12px; color:#8a94a8; margin:-6px 0 -2px; }
+  .rbox { background:#f8f9fc; border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px; }
+  .rbox h4 { margin:0 0 8px; font-size:15px; color:var(--navy); } .rbox p { margin:4px 0; font-size:13px; color:#3d4757; line-height:1.7; }
+  .rbox .ck { font-size:14px; padding:4px 0; } .rbox ul { margin:0; padding-left:18px; font-size:13px; line-height:1.8; color:#3d4757; }
+  @media print {
+    body { background:#fff; }
+    .noprint, header a, button, .btn { display:none !important; }
+    .only-print { display:block; }
+    main { padding:0; }
+    .card { border:0; padding:0 0 4mm; break-inside:avoid-page; }
+    input,select { border:0; padding:2px; appearance:none; -webkit-appearance:none; background:none; }
+    input[type=checkbox] { appearance:auto; -webkit-appearance:auto; }
+    .ev input[type=date] { display:none; }
+    #wizCard, details.adv > summary, .hero, #pageNav { display:none !important; } .pg[hidden] { display:grid !important; } #pgRace { break-before:page; } .rgrid { grid-template-columns:1fr 1fr; gap:10px; } .rhead { padding:6px 10px; margin-bottom:6px; } .rhead .big { font-size:24px; }
+    main { margin-top:0; } .card { box-shadow:none; border-radius:0; } #summaryCard { background:none; color:#000; } #summaryCard h2 { color:#000; font-size:12pt; } #summaryCard .sum > div { background:none; border:0; padding:0; color:#444; min-width:0; }
+    #summaryCard .sum b { color:#000; } .day { background:none; border:0; padding:0; box-shadow:none; } .days { column-width:auto; column-count:2; } .tl::before { display:none; } .tl { border:0; padding-left:0; margin:0; } .todo > li { background:none; padding-left:34px; } .todo > li::before { left:0; top:10px; }
+    .tabs { display:none; } .pane[hidden] { display:grid !important; } #pane-travel, #pane-eve { break-before:page; }
+    .lg { gap:4px; margin-bottom:1px; } .lg input[type=time] { width:70px; } .lg input[type=date] { width:96px; } .lg select { width:54px; } .lgh { display:none; }
+    #routeCard.empty { display:none; }
+    body { font-size:10pt; }
+    h1 { font-size:16pt; } h2 { font-size:12pt; margin:0 0 4px; } h3 { margin:6px 0 2px; font-size:9pt; }
+    .grid { grid-template-columns:repeat(4,1fr); gap:4px 8px; } label { font-size:8pt; margin:0; }
+    input,select { font-size:10pt; }
+    .ev,.bd { margin-bottom:1px; gap:4px; } .ev input[type=time] { width:70px; } .ev select { width:50px; }
+    .bd select { width:60px; } .bd input[type=number] { width:80px; }
+    #check { column-count:3; column-gap:6mm; } #check h3 { break-after:avoid; } .ck { padding:0; font-size:9pt; break-inside:avoid; }
+    .sum b { font-size:12pt; } .sum { margin-top:4px; gap:16px; }
+    .card { padding-bottom:2mm; break-inside:auto; } #events > div, .bd { break-inside:avoid; }
+    canvas#map { max-height:90mm; width:auto; margin:0 auto; }
+  }
+  footer.copy { max-width:1200px; margin:0 auto; padding:18px 16px 36px; text-align:center; font-size:12px; line-height:1.9; color:#6b7380; }
+  @media print { footer.copy { padding:2mm 0 0; font-size:7pt; } }
+</style>
+</head>
+<body>
+<header class="hero"><div class="in">
+  <h1>🏃 賽事旅行規劃</h1>
+  <p>選好馬拉松與出發地,自動排出出發、領物、賽日到返程的完整時間軸,並附上機票與住宿的搜尋連結。資料只存在你的瀏覽器和分享網址裡。</p>
+  <a class="pill" href="../index.html">→ 配速手環產生器</a>
+</div></header>
+<main>
+  <div id="apiMsg" role="alert" style="display:none;background:#fff0f0;border:1px solid #ffc9c9;color:#c92a2a;border-radius:12px;padding:12px 16px;font-size:14px"></div>
+  <section class="card" id="wizCard">
+    <h2><span class="bdg">1</span>快速規劃</h2>
+    <div class="grid">
+      <div><label>出發地</label><select data-t="originId"></select></div>
+      <div><label>馬拉松</label><select data-t="raceId"><option value="">請選擇賽事…</option></select></div>
+      <div><label>提早幾天抵達</label><input data-t="early" type="number" min="0" max="14"></div>
+      <div><label>賽後留幾天</label><input data-t="after" type="number" min="0" max="14"></div>
+    </div>
+    <p class="note noprint" id="wizDate"></p>
+    <p class="note noprint" style="margin:8px 0 0">💡 提早天數填 0 = 號碼布已先領好,賽日當天才到現場;再配合賽後留 0 天,就不排旅遊。</p>
+    <div class="row noprint"><button id="btnWiz">一鍵產生交通與住宿</button></div>
+    <div class="warn noprint" id="wizWarn" hidden></div>
+    <p class="note noprint">選好之後會排出時間軸。航班時間先用預設值,住宿給區域建議,請依實際訂位修改。</p>
+  </section>
+
+  <section class="card" id="summaryCard" hidden></section>
+  <nav class="pages noprint" id="pageNav" hidden>
+    <button data-pg="overview" class="on">🗓️ 行程總覽</button>
+    <button data-pg="race">🏁 賽日計畫</button>
+  </nav>
+  <div id="pgOverview" class="pg">
+    <section class="card" id="timelineCard" hidden></section>
+    <section class="card" id="todoCard" hidden></section>
+  </div>
+  <div id="pgRace" class="pg" hidden>
+    <section class="card" id="raceCard"></section>
+  </div>
+
+  <details class="adv" id="advanced">
+  <summary class="noprint">進階:逐項編輯交通與行程、預算、清單、賽道路線</summary>
+  <div class="advbody">
+
+  <section class="card" id="tripCard">
+    <h2>基本資料</h2>
+    <div class="grid">
+      <div><label>賽事名稱</label><input data-t="name" type="text" placeholder="例:○○馬拉松 全馬"></div>
+      <div><label>出發地</label><input data-t="origin" type="text" placeholder="例:你住的城市"></div>
+      <div><label>主要交通方式(範本預設)</label><select data-t="mode"><option value="">未指定</option><option>高鐵</option><option>台鐵</option><option>飛機</option><option>自駕</option><option>客運</option><option>其他</option></select></div>
+      <div><label>比賽地點</label><input data-t="place" type="text" placeholder="例:賽事所在城市"></div>
+      <div><label>賽事日期</label><input data-t="date" type="date"></div>
+      <div><label>起跑時間</label><input data-t="startTime" type="time"></div>
+      <div><label>抵達日</label><input data-t="arrive" type="date"></div>
+      <div><label>返程日</label><input data-t="depart" type="date"></div>
+      <div><label>時差(小時,比賽地 − 出發地)</label><input data-t="tz" type="number" step="0.5" min="-14" max="14" placeholder="例:−12(沒有時差填 0)"></div>
+      <div><label>人數</label><input data-t="people" type="number" min="1" max="20"></div>
+      <div><label>目標完賽時間(時:分:秒,選填)</label><input data-t="goal" type="text" placeholder="4:30:00"></div>
+      <div class="noprint"><label>配速手環賽事</label>
+        <select data-t="race"><option value="">不指定(只帶目標時間)</option><option value="standard">渣打臺北公益馬拉松</option><option value="wanjinshi">新北萬金石馬拉松(示意)</option></select></div>
+    </div>
+    <div class="row noprint">
+      <button id="btnTpl">套用行程範本</button>
+      <a class="btn alt" id="wristLink" href="../index.html" target="_blank" rel="noopener">產生配速手環 →</a>
+      <button class="alt" id="btnPrint">列印</button>
+      <button class="alt" id="btnShare">複製分享連結</button>
+      <button class="alt" id="btnExport">匯出 JSON</button>
+      <button class="alt" id="btnImport">匯入 JSON</button>
+      <input id="fileImport" type="file" accept=".json,application/json" style="display:none">
+      <button class="alt" id="btnReset">清空重來</button>
+    </div>
+  </section>
+
+  <div class="tabs noprint"><button id="tabT" class="on">① 交通規劃</button><button id="tabV">② 旅遊規劃</button><button id="tabE">③ 賽前一天</button></div>
+
+  <div class="pane" id="pane-transport">
+    <section class="card">
+      <h2>交通規劃:賽前出發、賽後回家</h2>
+      <div id="legs"></div>
+      <p class="note noprint">每一段填日期、出發時間、交通方式、起訖點、預計抵達與班次或訂位編號。賽日與回程的交通會一併出現在「旅遊規劃」的時間軸。「套用行程範本」會先幫你排好一組去程、賽日、回程。</p>
+    </section>
+  </div>
+
+  <div class="pane" id="pane-travel" hidden>
+  <section class="card">
+    <h2>旅遊與賽事行程</h2>
+    <div class="add noprint" id="evAdd">
+      <input type="date" id="nDate" style="width:150px"><input type="time" id="nTime" style="width:130px">
+      <select id="nCat" style="width:90px"></select>
+      <input type="text" id="nTitle" class="grow" placeholder="新增事項,例:領取號碼布" style="flex:1;min-width:140px">
+      <button id="btnAddEv">新增</button>
+    </div>
+    <div id="events"></div>
+  </section>
+
+  <section class="card">
+    <h2>預算</h2>
+    <div id="budget"></div>
+    <div class="row noprint"><button class="alt" id="btnAddBd">新增項目</button></div>
+    <div class="sum"><div>總額<b id="bTotal">0</b></div><div>人均<b id="bPer">0</b></div></div>
+    <div class="chips" id="bChips"></div>
+  </section>
+
+  <section class="card">
+    <h2>賽事清單 <span class="note" id="ckProg"></span></h2>
+    <div id="check"></div>
+    <div class="add noprint" style="margin-top:8px">
+      <select id="cGroup" style="width:130px"></select>
+      <input type="text" id="cText" placeholder="新增物品" style="flex:1;min-width:140px">
+      <button id="btnAddCk">新增</button>
+    </div>
+  </section>
+
+  <section class="card" id="routeCard">
+    <h2>賽道路線</h2>
+    <div class="noprint"><label>上傳賽事 GPX(用賽事官方或你自己跑過的檔案)</label><input id="gpx" type="file" accept=".gpx"></div>
+    <div class="sum" id="routeStat"></div>
+    <canvas id="map" style="margin-top:8px"></canvas>
+    <p class="note">這是路線形狀示意,不含地圖底圖。黑點為每 5 公里。</p>
+  </section>
+
+  </div>
+
+  <div class="pane" id="pane-eve" hidden>
+    <section class="card">
+      <h2>賽前一天 <span class="note" id="eveDate"></span></h2>
+      <div class="grid">
+        <div><label>領物地點</label><input data-t="expoPlace" type="text" placeholder="例:博覽會場地名稱"></div>
+        <div><label>領物時間 / 注意事項</label><input data-t="expoNote" type="text" placeholder="例:需帶護照、不可代領"></div>
+      </div>
+      <div class="note" id="tzTip" style="margin-top:10px"></div>
+      <h3>賽前一天的交通</h3>
+      <div id="legsEve"></div>
+      <h3>賽前一天的行程</h3>
+      <div class="add noprint">
+        <input type="time" id="eTime" style="width:130px"><select id="eCat" style="width:90px"></select>
+        <input type="text" id="eTitle" class="grow" placeholder="新增事項,例:到博覽會領物" style="flex:1;min-width:140px"><button id="btnAddEve">新增</button>
+      </div>
+      <div id="evEve"></div>
+    </section>
+  </div>
+  </div>
+  </details>
+
+  <section class="card note noprint">
+    設定自動存在這台裝置的瀏覽器,並同步到網址(# 之後),複製網址或按「複製分享連結」就能分享。路線較長時分享連結會只帶簡化路線;若連結太長,請改用「匯出 / 匯入 JSON」。行程範本的時間只是通用預設值,請依主辦單位公告自行修改。
+  </section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const CATS=['交通','住宿','領物','跑步','比賽','飲食','景點','其他'];
+const MODES=['高鐵','台鐵','飛機','自駕','客運','捷運','計程車','步行','其他'];
+const PHASES=[['go','賽前出發(去程)'],['race','賽日交通(住宿 ↔ 起跑區)'],['back','賽後回家(回程)'],['eve','賽前一天交通']];
+const BCATS=['機票','住宿','交通','報名費','餐飲','裝備','其他'];
+const uid=()=>Math.random().toString(36).slice(2,8);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+
+// ---------- 賽事資料庫(來源為過往公開資訊,以主辦當年公告為準) ----------
+// ---------- 後端(賽事資料與行程規劃都在伺服器)----------
+const API='https://otjwimmoinpbmjctfwpl.supabase.co/functions/v1';
+const API_KEY='sb_publishable_Q60g0JKTmY02JGxo1Klgwg_RXhpaFg0';   // 公開金鑰,可放前端
+let ORIGINS={}, RD={};          // 出發地清單;賽事資料(依需要向伺服器載入)
+async function api(fn,body){
+  let r; try{ r=await fetch(API+'/'+fn,{method:'POST',headers:{'Content-Type':'application/json','apikey':API_KEY,'Authorization':'Bearer '+API_KEY},body:JSON.stringify(body)}); }
+  catch(e){ throw new Error('網路連線失敗,請確認網路後重試'); }
+  let d=null; try{ d=await r.json(); }catch(e){}
+  if(!r.ok) throw new Error(r.status===429?'查詢太頻繁,請稍後再試':(d&&d.error)||('伺服器回應錯誤('+r.status+')'));
+  return d;
+}
+function showMsg(t){ const e=document.getElementById('apiMsg'); if(!e)return; e.textContent=t||''; e.style.display=t?'block':'none'; }
+async function ensureRace(id){ if(!id||RD[id])return; const d=await api('trip-plan',{op:'detail',raceId:id}); RD[id]=d.race; }
+async function loadList(){
+  const d=await api('races-list',{});
+  ORIGINS=Object.fromEntries(d.origins.map(o=>[o.id,{label:o.label,city:o.city,airportName:o.airport_name,iata:o.iata,mode:o.mode,min:o.minutes}]));
+  document.querySelector('[data-t=originId]').innerHTML=Object.entries(ORIGINS).map(([k,o])=>`<option value="${k}">${o.label}</option>`).join('');
+  document.querySelector('[data-t=raceId]').innerHTML='<option value="">請選擇賽事…</option>'+d.races.map(r=>`<option value="${r.id}">${r.name} · ${String(r.next_date).replace(/-/g,'/')}</option>`).join('');
+}
+
+// ---------- 出發規劃卡片(去程 f / 回程 r) ----------
+function depCard(p,title,hint){
+  return `<section class="card"><h2>${title}</h2><div class="grid">
+    <div><label>航班起飛日期</label><input data-t="${p}Date" type="date"></div>
+    <div><label>起飛時間</label><input data-t="${p}Time" type="time"></div>
+    <div><label>機場</label><input data-t="${p}Airport" type="text" placeholder="例:桃園機場 T1"></div>
+    <div><label>去機場的方式</label><select data-t="${p}Mode"><option value="">未指定</option>${MODES.map(m=>`<option>${m}</option>`).join('')}</select></div>
+    <div><label>單程所需時間(分鐘)</label><input data-t="${p}Min" type="number" min="0" step="5"></div>
+    <div><label>提前抵達機場(分鐘)</label><input data-t="${p}Early" type="number" min="0" step="15"></div>
+    <div><label>緩衝(塞車、找路,分鐘)</label><input data-t="${p}Buf" type="number" min="0" step="5"></div></div>
+    <div class="plan" id="${p}Out"></div><div class="warn" id="${p}Warn" hidden></div>
+    <div class="row noprint"><button class="alt" data-write="${p}">寫入下方的交通段落</button></div>
+    <p class="note noprint">${hint}</p></section>`;
+}
+const TIPS=[
+  ['證件與入境','確認護照效期,以及目的地要不要簽證或電子入境許可;規定請以目的地官方公告為準,不要只靠印象。'],
+  ['報到與登機','國際航班通常要提前 2~3 小時到機場,實際請看航空公司規定;先線上報到、選位,確認托運行李額度。'],
+  ['行李怎麼放','比賽鞋、比賽服、號碼布領取憑證、能量膠放隨身行李,托運萬一遲到或遺失就無法補救。行動電源與鋰電池須隨身帶;液態或膠狀補給要符合隨身液體限制。'],
+  ['怎麼去機場','先查首班與末班大眾運輸時間。清晨航班可能搭不到首班車,考慮叫車、預約接送或前一晚住機場附近。'],
+  ['轉機','轉機時間要抓寬鬆;延誤會牽動整段行程,時差大的長途建議提早數天抵達,不要貼著賽前一天才到。'],
+  ['抵達後','先查好機場到住宿的交通(快線、計程車、叫車),並準備當地網路(eSIM 或漫遊)與少量現金。'],
+  ['賽前交通','賽前一晚確認起跑區的交通、封路與接駁,以主辦單位公告為準。'],
+  ['賽後回程','賽後腿會很痠,避免需要爬很多樓梯或走長路的轉乘。回程航班建議排在賽後隔天或更晚,不要排在賽日當天。']
+];
+document.getElementById('pane-transport').insertAdjacentHTML('afterbegin',
+  depCard('f','去程出發:幾點的航班、怎麼去機場','填航班起飛時間,會倒推「幾點要離開家」。數字是你自己的估計,不是即時路況。')+
+  depCard('r','回程出發:幾點的航班、怎麼去機場','賽後腿痠,時間與緩衝抓寬鬆一點;回程航班跨日界線時,抵達日可能是隔天。'));
+document.getElementById('pane-transport').insertAdjacentHTML('beforeend',
+  `<section class="card"><details class="tips" open><summary>交通上常遇到的狀況(出發前逐項確認)</summary><ul>${TIPS.map(([a,b])=>`<li><b>${a}:</b>${b}</li>`).join('')}</ul><p class="note">以上是通用提醒,不是任何航空公司、機場或國家的官方規定,請以官方公告為準。</p></details></section>`);
+
+
+// ---------- 預設資料 ----------
+const DEFAULT_CHECK={
+  '證件與報名':['號碼布領取憑證 / 報名確認信','身分證件(出國帶護照)','交通票券 / 訂房確認'],
+  '跑步裝備':['比賽鞋(賽前跑過)','跑襪','比賽服','帽子或頭帶','運動手錶與充電線','配速手環','防磨凡士林 / 乳頭貼','別針(固定號碼布)'],
+  '補給':['能量膠','鹽丸 / 電解質','賽前早餐食物'],
+  '天氣與恢復':['起跑前保暖外套或雨衣(可丟棄)','垃圾袋','賽後乾淨衣物與拖鞋','襪子與備用鞋'],
+  '賽前一天':['領取號碼布與計時晶片','熟悉起跑區交通與集合點','備妥賽日早餐與補給','設兩個鬧鐘、提早上床','確認天氣、決定賽日穿著'],
+  '旅行':['手機充電器 / 行動電源','常備藥品','錢包 / 悠遊卡']
+};
+function defaultState(){
+  return {
+    trip:{raceId:'',originId:'tpe',early:3,after:1,name:'',mode:'',origin:'',place:'',tz:0,expoPlace:'',expoNote:'',fDate:'',fTime:'',fAirport:'',fMode:'',fMin:60,fEarly:180,fBuf:30,fEta:'',fEtaDate:'',rEta:'',rEtaDate:'',rDate:'',rTime:'',rAirport:'',rMode:'',rMin:60,rEarly:180,rBuf:30,date:'',startTime:'',arrive:'',depart:'',people:1,goal:'',race:''},
+    events:[],
+    legs:[],
+    budget:BCATS.slice(0,5).map(c=>({id:uid(),cat:c,name:c,amount:0,per:c==='機票'||c==='報名費'?1:0})),
+    checklist:Object.entries(DEFAULT_CHECK).flatMap(([g,a])=>a.map(t=>({id:uid(),group:g,text:t,done:false}))),
+    route:null
+  };
+}
+let state=defaultState();
+
+// ---------- 日期時間工具 ----------
+const parseT=t=>{const p=String(t).trim().split(/[:：]/).map(Number);if(p.some(isNaN)||p.length<2||p.length>3)return null;return p.length==3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1];};
+const addDays=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+const dayDiff=(a,b)=>Math.round((new Date(a+'T00:00:00Z')-new Date(b+'T00:00:00Z'))/864e5);
+const WD=['日','一','二','三','四','五','六'];
+const dayLabel=(iso)=>{const d=new Date(iso+'T00:00:00Z');return `${d.getUTCMonth()+1}/${d.getUTCDate()}(${WD[d.getUTCDay()]})`;};
+function shift(date,time,deltaMin){ // 回傳 {date,time}
+  const [h,m]=time.split(':').map(Number); let t=h*60+m+deltaMin, dd=0;
+  while(t<0){t+=1440;dd--;} while(t>=1440){t-=1440;dd++;}
+  return {date:dd?addDays(date,dd):date,time:`${pad(Math.floor(t/60))}:${pad(t%60)}`};
+}
+
+function slimRoute(r,every){ if(!r)return null; const p=r.pts.filter((_,i)=>i%every===0||i===r.pts.length-1); return {...r,pts:p}; }
+function encodeState(s,slim=true){
+  const copy={...s,route:slim?slimRoute(s.route,4):s.route};
+  return btoa(unescape(encodeURIComponent(JSON.stringify(copy)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function decodeState(h){
+  try{
+    const b=h.replace(/-/g,'+').replace(/_/g,'/'); const o=JSON.parse(decodeURIComponent(escape(atob(b+'='.repeat((4-b.length%4)%4)))));
+    return normalize(o);
+  }catch(e){return null;}
+}
+function normalize(o){
+  if(!o||typeof o!=='object')return null;
+  const d=defaultState();
+  return {
+    trip:{...d.trip,...(o.trip||{})},
+    events:Array.isArray(o.events)?o.events.filter(e=>e&&e.date&&e.time).map(e=>({id:e.id||uid(),date:e.date,time:e.time,cat:CATS.includes(e.cat)?e.cat:'其他',title:String(e.title||''),note:String(e.note||'')})):[],
+    legs:Array.isArray(o.legs)?o.legs.map(l=>({id:l.id||uid(),phase:['go','race','back','eve'].includes(l.phase)?l.phase:'go',date:String(l.date||''),time:String(l.time||''),mode:String(l.mode||''),from:String(l.from||''),to:String(l.to||''),eta:String(l.eta||''),etaDate:String(l.etaDate||''),src:String(l.src||''),note:String(l.note||'')})):[],
+    budget:Array.isArray(o.budget)?o.budget.map(b=>({id:b.id||uid(),cat:BCATS.includes(b.cat)?b.cat:'其他',name:String(b.name||''),amount:+b.amount||0,per:b.per?1:0})):d.budget,
+    checklist:Array.isArray(o.checklist)?o.checklist.map(c=>({id:c.id||uid(),group:String(c.group||'其他'),text:String(c.text||''),done:!!c.done})):d.checklist,
+    route:o.route&&Array.isArray(o.route.pts)&&o.route.pts.length>1?o.route:null
+  };
+}
+function save(){
+  try{localStorage.setItem('raceTrip',JSON.stringify(state));}catch(e){}
+  let h=encodeState(state);
+  if(h.length>12000) h=encodeState({...state,route:null});
+  try{history.replaceState(null,'','#'+h);}catch(e){}
+}
+function load(){
+  const h=location.hash.slice(1);
+  if(h){const s=decodeState(h); if(s){state=s;return;}}
+  try{const raw=localStorage.getItem('raceTrip'); if(raw){const s=normalize(JSON.parse(raw)); if(s){state=s;}}}catch(e){}
+}
+
+// ---------- 渲染 ----------
+function renderDep(){
+  ['f','r'].forEach(p=>{
+    const t=state.trip, out=$(p+'Out'), warn=$(p+'Warn'); warn.hidden=true;
+    if(!t[p+'Date']||!t[p+'Time']){ out.innerHTML='<div class="hint">填好航班起飛日期與時間,就會算出幾點要離開、幾點到機場。</div>'; return; }
+    const early=+t[p+'Early']||0, mins=+t[p+'Min']||0, buf=+t[p+'Buf']||0;
+    const air=shift(t[p+'Date'],t[p+'Time'],-early), leave=shift(air.date,air.time,-(mins+buf));
+    const st=(d,tm,label,sub)=>`<div class="st"><small>${label}</small><b>${tm}</b><span>${dayLabel(d)}${sub?' · '+sub:''}</span></div>`;
+    out.innerHTML=st(leave.date,leave.time,p==='f'?'離開住家':'離開住宿',`${t[p+'Mode']||'交通'} ${mins} 分 + 緩衝 ${buf} 分`)
+      +st(air.date,air.time,'抵達機場',`${t[p+'Airport']||'機場'},報到、托運、安檢、到登機門`)
+      +st(t[p+'Date'],t[p+'Time'],'航班起飛',`全程預留 ${early+mins+buf} 分鐘`);
+    const h=+leave.time.slice(0,2);
+    if(h<5||h>=23){ warn.hidden=false; warn.textContent='離開時間很早或很晚,大眾運輸可能沒有班次。請確認首班/末班車時間,或改叫車、預約接送、前一晚住機場附近。'; }
+  });
+}
+function renderWizDate(){
+  const t=state.trip,R=RD[t.raceId],el=$('wizDate'); if(!R){el.textContent='選擇賽事後,日期與起跑時間會自動帶入。';return;}
+  const n=R.next, link=(x)=>`<a target="_blank" rel="noopener" href="${x[1]}">${esc(x[0])}</a>`;
+  let h=`📅 <b>賽事日期 ${n.date.replace(/-/g,'/')}</b> 來源:${link(n.src)}。${esc(n.note)}<br>🕒 <b>起跑時間 ${n.startTime}</b>(${esc(n.startBasis||'')}${n.startSrc?',來源:'+link(n.startSrc):''})。各組起跑時間不同,實際請以你的號碼布分組為準。`;
+  el.innerHTML=h+' <span style="color:#868e96">(資料查詢於 2026/12/21,請再以官網確認)</span>';
+}
+function fillTrip(){
+  renderFlow(); renderWizDate();
+  document.querySelectorAll('[data-t]').forEach(el=>{el.value=state.trip[el.dataset.t]??'';});
+  updateWristLink(); renderDep();
+}
+function updateWristLink(){
+  const t=state.trip, q=new URLSearchParams(); if(parseT(t.goal))q.set('t',t.goal.trim()); if(t.race)q.set('race',t.race);
+  $('wristLink').href='../index.html'+(q.toString()?'?'+q.toString():'');
+}
+const legTitle=l=>(l.mode?l.mode+':':'')+(l.from||'?')+' → '+(l.to||'?')+(l.eta?`(${l.etaDate&&l.etaDate!==l.date?l.etaDate.slice(5)+' ':''}${l.eta} 抵達)`:'');
+function legsHtml(phases){
+  const sortL=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
+  return PHASES.filter(([p])=>phases.includes(p)).map(([p,title])=>{
+    const L=state.legs.filter(l=>l.phase===p).sort(sortL);
+    const head=L.length?'<div class="lg lgh"><span style="width:128px">日期</span><span style="width:116px">出發</span><span style="width:92px">方式</span><span style="flex:1;min-width:90px">起點 → 終點</span><span style="width:128px">抵達日(跨日才填)</span><span style="width:116px">預計抵達</span></div>':'';
+    return (phases.length>1?`<h3>${title}</h3>`:'')+head+(L.length?L.map(l=>`<div class="lg" data-id="${l.id}">
+      <input type="date" data-f="date" value="${esc(l.date)}"><input type="time" data-f="time" value="${esc(l.time)}">
+      <select data-f="mode"><option value=""></option>${MODES.map(m=>`<option${m===l.mode?' selected':''}>${m}</option>`).join('')}</select>
+      <input data-f="from" class="grow" type="text" placeholder="起點" value="${esc(l.from)}"><span class="ar">→</span><input data-f="to" class="grow" type="text" placeholder="終點" value="${esc(l.to)}">
+      <input type="date" data-f="etaDate" title="抵達日(跨日、跨時區才需要填)" value="${esc(l.etaDate)}"><input type="time" data-f="eta" title="預計抵達" value="${esc(l.eta)}"><button class="x" data-del title="刪除">✕</button>
+      <input data-f="note" class="note-in" type="text" placeholder="班次 / 訂位編號 / 備註" value="${esc(l.note)}"></div>`).join(''):'<div class="hint">尚無。按「新增一段」,或到上方按「套用行程範本」。</div>')
+      +`<div class="row noprint" style="margin-top:4px"><button class="alt" data-addleg="${p}">新增一段</button></div>`;
+  }).join('');
+}
+function renderLegs(){ $('legs').innerHTML=legsHtml(['go','race','back']); $('legsEve').innerHTML=legsHtml(['eve']); }
+function renderTz(){
+  const tz=+state.trip.tz||0, D=state.trip.date;
+  $('eveDate').textContent=D?`${dayLabel(addDays(D,-1))} · 賽事前一天`:'請先填賽事日期';
+  $('tzTip').textContent=tz?`時差:比賽地比出發地${tz>0?'快':'慢'} ${Math.abs(tz)} 小時。${Math.abs(tz)>=3?'時差較大,建議提早數天抵達,賽前一天維持當地作息、不要安排太多行程。':''}賽事開始時間是當地時間,手錶與手機請先切到當地時區。`:'';
+}
+function evListHtml(ev,D){
+  if(!ev.length) return '<div class="hint">還沒有行程。填好賽事日期後按「套用行程範本」,或自己新增事項。</div>';
+  let cur='', h='';
+  ev.forEach(e=>{
+    if(e.date!==cur){ cur=e.date; const n=D?dayDiff(e.date,D):null; const rel=n===null?'':(n===0?' · 賽日':(n<0?` · 賽前 ${-n} 天`:` · 賽後 ${n} 天`)); h+=`<h3>${dayLabel(e.date)}${rel}</h3>`; }
+    if(e.ro){ h+=`<div class="ev ro c-交通"><span class="t">${esc(e.time)}</span><span class="tag">交通</span><span class="grow">${esc(e.title)}</span><span class="note">${esc(e.note)}</span></div>`; return; }
+    h+=`<div class="ev c-${e.cat}" data-id="${e.id}"><input type="time" data-f="time" value="${esc(e.time)}">
+      <select data-f="cat">${CATS.map(c=>`<option${c===e.cat?' selected':''}>${c}</option>`).join('')}</select>
+      <input data-f="title" class="grow" type="text" value="${esc(e.title)}"><input data-f="note" class="grow" type="text" placeholder="備註" value="${esc(e.note)}">
+      <input type="date" data-f="date" value="${e.date}"><button class="x" data-del title="刪除">✕</button></div>`;
+  });
+  return h;
+}
+function renderEvents(){
+  const legRows=state.legs.filter(l=>l.date&&l.time).map(l=>({id:l.id,date:l.date,time:l.time,cat:'交通',title:legTitle(l),note:l.note,ro:true}));
+  const ev=[...state.events,...legRows].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const D=state.trip.date;
+  $('events').innerHTML=evListHtml(ev,D);
+  $('evEve').innerHTML=D?evListHtml(ev.filter(e=>e.date===addDays(D,-1)),D):'<div class="hint">請先在基本資料填賽事日期。</div>';
+  renderTz(); renderFlow();
+}
+const money=n=>Math.round(n).toLocaleString('zh-TW');
+function renderBudget(){
+  $('budget').innerHTML=state.budget.map(b=>`<div class="bd" data-id="${b.id}">
+    <select data-f="cat">${BCATS.map(c=>`<option${c===b.cat?' selected':''}>${c}</option>`).join('')}</select>
+    <input data-f="name" class="grow" type="text" value="${esc(b.name)}">
+    <input data-f="amount" type="number" min="0" inputmode="decimal" value="${b.amount||''}" placeholder="金額">
+    <select data-f="per"><option value="0"${b.per?'':' selected'}>合計</option><option value="1"${b.per?' selected':''}>每人</option></select>
+    <button class="x" data-del title="刪除">✕</button></div>`).join('');
+  renderTotals();
+}
+function renderTotals(){
+  const p=Math.max(1,+state.trip.people||1), by={}; let total=0;
+  state.budget.forEach(b=>{const v=(+b.amount||0)*(b.per?p:1); total+=v; by[b.cat]=(by[b.cat]||0)+v;});
+  $('bTotal').textContent=money(total); $('bPer').textContent=money(total/p);
+  $('bChips').innerHTML=Object.entries(by).filter(([,v])=>v>0).map(([k,v])=>`<span>${k} ${money(v)}</span>`).join('');
+}
+function renderCheck(){
+  const groups=[...new Set(state.checklist.map(c=>c.group))];
+  $('cGroup').innerHTML=[...new Set([...groups,...Object.keys(DEFAULT_CHECK),'其他'])].map(g=>`<option>${esc(g)}</option>`).join('');
+  $('check').innerHTML=groups.map(g=>`<h3>${esc(g)}</h3>`+state.checklist.filter(c=>c.group===g).map(c=>`<div class="ck${c.done?' done':''}" data-id="${c.id}"><input type="checkbox"${c.done?' checked':''}><span>${esc(c.text)}</span><button class="x" data-del title="刪除">✕</button></div>`).join('')).join('');
+  const done=state.checklist.filter(c=>c.done).length; $('ckProg').textContent=state.checklist.length?`已完成 ${done} / ${state.checklist.length}`:'';
+}
+const encQ=encodeURIComponent;
+const ICON={飛機:'✈️',高鐵:'🚄',台鐵:'🚆',捷運:'🚇',客運:'🚌',計程車:'🚕',步行:'🚶',自駕:'🚗',其他:'➡️'};
+const CATICON={住宿:'🏨',領物:'🎽',跑步:'👟',比賽:'🏁',飲食:'🍽️',景點:'📍',其他:'•',交通:'➡️'};
+function flowOn(){ const t=state.trip; return RD[t.raceId]&&t.date; }
+
+/* ===== 賽日計畫頁 ===== */
+let curPage='overview';
+function setPage(p){ curPage=p; $('pgOverview').hidden=p!=='overview'; $('pgRace').hidden=p!=='race';
+  document.querySelectorAll('#pageNav button').forEach(b=>b.classList.toggle('on',b.dataset.pg===p)); if(!arguments[1]) window.scrollTo({top:0}); }
+function renderRace(){
+  const t=state.trip, R=RD[t.raceId], D=t.date; if(!R||!D) return;
+  const rows=[...state.events.filter(e=>e.date===D).map(e=>({time:e.time,k:'ev',e})),...state.legs.filter(l=>l.date===D&&l.time).map(l=>({time:l.time,k:'leg',l}))].sort((a,b)=>a.time.localeCompare(b.time));
+  const find=f=>{const r=rows.find(f); return r?r.time:'—';};
+  const keys=[['起床',find(r=>r.k==='ev'&&r.e.title==='起床'),'#98a2b8'],['早餐',find(r=>r.k==='ev'&&r.e.cat==='飲食'&&r.e.title==='早餐'),'#e64980'],
+    ['出門',find(r=>r.k==='leg'),'#4c6ef5'],['寄物、熱身',find(r=>r.k==='ev'&&r.e.title.includes('寄物')),'#f08c00'],['起跑',t.startTime||'—','#ff5a36','go'],['預計完賽',find(r=>r.k==='ev'&&r.e.title.includes('完賽')),'#2b8a3e']];
+  const today=new Date(); const tz0=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()), d0=new Date(D+'T00:00:00Z').getTime(), left=Math.round((d0-tz0)/864e5);
+  const cd=left>0?`<div><small>距離賽日</small><div class="big">${left}<span style="font-size:18px"> 天</span></div></div>`:left===0?`<div><small>今天就是</small><div class="big" style="font-size:34px">賽日!</div></div>`:'';
+  let tl='', prev=null;
+  rows.forEach(r=>{
+    const mins=x=>+x.slice(0,2)*60+ +x.slice(3,5);
+    if(prev!==null){ const g=mins(r.time)-mins(prev); if(g>=60) tl=tl.replace(/<\/li>$/,`<div class="gap">↓ 間隔 ${Math.floor(g/60)} 小時${g%60?` ${g%60} 分`:''}</div></li>`); }
+    prev=r.time;
+    if(r.k==='leg'){ const l=r.l; tl+=`<li class="mv"><span class="tm">${esc(l.time)}</span><div class="tx"><b>${ICON[l.mode]||ICON.其他} ${esc(l.mode||'交通')}:${esc(l.from)} → ${esc(l.to)}</b>${l.note?`<small>${esc(l.note)}</small>`:''}</div></li>`; }
+    else { const e=r.e, go=e.cat==='比賽'&&e.title.includes('起跑'); tl+=`<li class="${go?'go':'c-'+e.cat}"><span class="tm">${esc(e.time)}</span><div class="tx"><b>${CATICON[e.cat]||'•'} ${esc(e.title)}</b>${(e.note||go&&R.start)?`<small>${esc(e.note||R.start)}</small>`:''}</div></li>`; }
+  });
+  const gearG=['證件與報名','跑步裝備','補給','天氣與恢復'];
+  const gear=gearG.map(g=>{const items=state.checklist.filter(c=>c.group===g); return items.length?`<div class="rbox"><h4>${esc(g)}</h4>${items.map(c=>`<div class="ck${c.done?' done':''}" data-id="${c.id}"><input type="checkbox"${c.done?' checked':''}><span>${esc(c.text)}</span></div>`).join('')}</div>`:'';}).join('');
+  $('raceCard').innerHTML=`<h2><span class="bdg">🏁</span>賽日計畫</h2>
+    <div class="rhead"><div><small>${esc(dayLabel(D))}</small><h3>${esc(R.name)}</h3></div><div><small>起跑時間(${esc(R.next.startBasis||'')})</small><div class="big">${esc(t.startTime||'—')}</div></div>${cd}</div>
+    <div class="keys">${keys.map(k=>`<div class="${k[3]||''}" style="--c:${k[2]}"><small>${k[0]}</small><b>${esc(k[1])}</b></div>`).join('')}</div>
+    <div class="rgrid">
+      <div><h3 style="margin-top:0">賽日逐步時間軸</h3><ul class="rt">${tl||'<li><div class="tx">尚無資料</div></li>'}</ul></div>
+      <div>
+        <div class="rbox"><h4>📍 起點與終點</h4><p><b>起點:</b>${esc(R.start)}</p><p><b>終點:</b>${esc(R.finish||'')}</p><p>${t.goal?`目標完賽時間:<b>${esc(t.goal)}</b>。`:''}<a href="${esc($('wristLink').getAttribute('href'))}" target="_blank" rel="noopener">產生配速手環 →</a></p></div>
+        <div class="rbox"><h4>✅ 賽日提醒</h4><ul><li>不要嘗試新鞋、新衣、新補給,全部用練習過的。</li><li>起跑前 2.5~3 小時吃完早餐,之後只喝少量水。</li><li>號碼布別好、晶片裝好,出門前再檢查一次。</li><li>起跑時間依你的分組,請以主辦公告與號碼布為準。</li><li>集合與上車時間以主辦公告為準,上面的時間只是依動線倒推。</li></ul></div>
+        ${gear}
+      </div></div>`;
+}
+$('timelineCard').addEventListener('click',e=>{ if(e.target.closest('.gorace')){ e.preventDefault(); setPage('race'); } });
+$('pageNav').addEventListener('click',e=>{ const b=e.target.closest('[data-pg]'); if(b) setPage(b.dataset.pg); });
+$('raceCard').addEventListener('change',e=>{ if(e.target.type!=='checkbox')return; const o=byId(state.checklist,e.target.closest('[data-id]').dataset.id); o.done=e.target.checked; renderCheck(); renderRace(); save(); });
+function renderFlow(){
+  const on=flowOn(); ['summaryCard','timelineCard','todoCard','pageNav'].forEach(id=>$(id).hidden=!on); if(!on){ $('pgRace').hidden=true; $('pgOverview').hidden=false; return; }
+  renderSummary(); renderTimeline(); renderTodo(); renderRace(); setPage(curPage,true);
+}
+function renderSummary(){
+  const t=state.trip, R=RD[t.raceId], O=ORIGINS[t.originId]||ORIGINS.tpe;
+  const arrive=t.arrive||addDays(t.date,-(+t.early||0)), depart=t.depart||addDays(t.date,+t.after||0), nights=Math.max(0,dayDiff(depart,arrive)), tz=+t.tz||0;
+  $('summaryCard').innerHTML=`<h2>${esc(R.name)} · ${dayLabel(t.date)}</h2>
+    <div class="sum"><div>路線<b>${esc(O.city)} → ${esc(R.city)}</b></div><div>出發<b>${dayLabel(arrive)}</b></div><div>返程<b>${dayLabel(depart)}</b></div><div>住宿<b>${nights} 晚</b></div>${tz&&!(arrive>=t.date&&depart<=t.date)?`<div>時差<b>${tz>0?'+':''}${tz} 小時</b></div>`:''}</div>
+    <div class="row noprint"><button id="btnPrint2">列印行程</button><button class="alt" id="btnXls">匯出 Excel</button><button class="alt" id="btnShare2">複製分享連結</button><a class="btn alt" id="wristLink2" target="_blank" rel="noopener">產生配速手環 →</a></div>`;
+  $('btnPrint2').onclick=()=>print(); $('btnXls').onclick=exportXlsx; $('btnShare2').onclick=()=>$('btnShare').click(); $('wristLink2').href=$('wristLink').getAttribute('href');
+}
+function renderTimeline(){
+  const t=state.trip, R=RD[t.raceId], D=t.date;
+  const arrive=t.arrive||addDays(D,-(+t.early||0)), depart=t.depart||addDays(D,+t.after||0);
+  const rows=[...state.events.map(e=>({...e,k:'ev'})),...state.legs.filter(l=>l.date&&l.time).map(l=>({id:l.id,date:l.date,time:l.time,k:'leg',l}))]
+    .sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  if(!rows.length){ $('timelineCard').innerHTML='<h2><span class="bdg">2</span>行程時間軸</h2><div class="hint">按上方「一鍵產生」就會排出每天的行程。</div>'; return; }
+  let cur='', h='<h2><span class="bdg">2</span>行程時間軸</h2><div class="days">';
+  rows.forEach(r=>{
+    if(r.date!==cur){
+      if(cur) h+='</div>'; cur=r.date; const n=dayDiff(r.date,D);
+      const chip=n===0?'<span class="race">賽日</span>':n===-1?'<span>賽前一天</span>':r.date===arrive?'<span>出發</span>':r.date===depart?'<span>返程</span>':n<0?`<span>賽前 ${-n} 天</span>`:`<span>賽後 ${n} 天</span>`;
+      h+=`<div class="day${n===0?' race':''}"><div class="dh"><b>${dayLabel(r.date)}</b>${chip}${n===0?'<a href="#" class="gorace noprint" style="margin-left:auto;font-size:13px;color:var(--acc);font-weight:600;text-decoration:none">賽日完整計畫 →</a>':''}</div>`;
+    }
+    if(r.k==='leg'){
+      const l=r.l, arr=l.eta?`${l.etaDate&&l.etaDate!==l.date?l.etaDate.slice(5)+' ':''}${l.eta} 抵達`:'';
+      h+=`<div class="tl move"><span class="tm">${esc(l.time)}</span><span class="ic">${ICON[l.mode]||ICON.其他}</span><div class="tx"><b>${esc(l.mode||'交通')}:${esc(l.from)} → ${esc(l.to)}</b>${(arr||l.note)?`<small>${[arr,l.note].filter(Boolean).map(esc).join(' · ')}</small>`:''}</div></div>`;
+    } else {
+      const stay=r.cat==='住宿'&&R.stays[0]?`建議區域:${R.stays.map(a=>a.area.split(' /')[0].split('(')[0]).join('、')}(見下方待辦)`:'';
+      h+=`<div class="tl c-${r.cat}${r.cat==='比賽'&&r.title.includes('起跑')?' key':''}"><span class="tm">${esc(r.time)}</span><span class="ic">${CATICON[r.cat]||'•'}</span><div class="tx"><b>${esc(r.title)}</b>${(r.note||stay)?`<small>${esc(stay||r.note)}</small>`:''}</div></div>`;
+    }
+  });
+  $('timelineCard').innerHTML=h+'</div></div>';
+}
+function renderTodo(){
+  const t=state.trip, R=RD[t.raceId], O=ORIGINS[t.originId]||ORIGINS.tpe;
+  const arrive=t.arrive||addDays(t.date,-(+t.early||0)), depart=t.depart||addDays(t.date,+t.after||0), people=Math.max(1,+t.people||1);
+  const bibDone=arrive>=t.date, sameCity=R.domestic&&(O.city===R.city||(R.near||[]).includes(O.city)), items=[];
+  if(bibDone){
+    items.push(`<li><b>先領好號碼布</b><p>你設定提早 0 天抵達,代表號碼布與物資已經先領好,賽日當天才到現場。領物地點與時間:${esc(R.expo.place)}。${esc(R.expo.note)}</p></li>`);
+  } else if(!R.domestic){
+    const link=`https://www.google.com/travel/flights?q=${encQ(`Flights from ${O.iata} to ${R.airport.q} on ${arrive} through ${depart}`)}`;
+    items.push(`<li><b>訂機票</b><p>${esc(O.city)} ⇄ ${esc(R.city)},去程 ${dayLabel(arrive)}、回程 ${dayLabel(depart)}。訂好後填實際起飛與抵達時間(抵達日跨日才需要填),上面的時間軸會自動更新。</p>
+      <div class="inl"><a class="btn alt" target="_blank" rel="noopener" href="${link}">搜尋機票</a>
+      </div><div class="inl"><b style="font-size:13px">去程</b><label>起飛 <input type="time" data-dep="f" data-k="Time" value="${esc(t.fTime)}"></label><label>抵達 <input type="date" data-dep="f" data-k="EtaDate" value="${esc(t.fEtaDate)}" style="width:150px"></label><input type="time" data-dep="f" data-k="Eta" value="${esc(t.fEta)}"></div>
+      <div class="inl"><b style="font-size:13px">回程</b><label>起飛 <input type="time" data-dep="r" data-k="Time" value="${esc(t.rTime)}"></label><label>抵達 <input type="date" data-dep="r" data-k="EtaDate" value="${esc(t.rEtaDate)}" style="width:150px"></label><input type="time" data-dep="r" data-k="Eta" value="${esc(t.rEta)}"></div></li>`);
+  } else if(!sameCity){
+    items.push(`<li><b>訂高鐵票</b><p>${esc(O.city)} ⇄ ${esc(R.city)},去程 ${dayLabel(arrive)}、回程 ${dayLabel(depart)}。時間軸上的班次是預設值,請依實際班次修改。</p></li>`);
+  }
+  if(!bibDone) items.push(`<li><b>訂住宿(${dayLabel(arrive)} ~ ${dayLabel(depart)})</b><p>只給區域建議,不是即時空房或價格。</p>${R.stays.map(a=>`<div class="stay"><b>${esc(a.area)}</b><span class="tag${a.basis==='source'?'':' inf'}">${a.basis==='source'?'依旅遊資料':'依動線推論'}</span><p>${esc(a.why)}</p><div class="links"><a target="_blank" rel="noopener" href="https://www.booking.com/searchresults.html?ss=${encQ(a.q)}&checkin=${arrive}&checkout=${depart}&group_adults=${people}">Booking.com 搜尋</a><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encQ('hotels near '+a.q)}">地圖看周邊旅館</a></div></div>`).join('')}</li>`);
+  items.push(`<li><b>確認主辦單位的公告</b><p><b style="font-weight:600">領物:</b>${esc(R.expo.place)}。${esc(R.expo.note)}</p><p><b style="font-weight:600">起跑:</b>${esc(R.start)}</p><p>${esc(R.typical)}。資料來源:${R.sources.map(([l,u])=>`<a target="_blank" rel="noopener" href="${u}">${esc(l)}</a>`).join('、')}。整理自過往公開資訊,每年可能不同,請以當年公告為準。</p></li>`);
+  $('todoCard').innerHTML=`<h2><span class="bdg">3</span>接下來要做的事</h2><ol class="todo">${items.join('')}</ol>`;
+}
+async function applyDep(p){
+  const t=state.trip;
+  const d=await api('trip-plan',{op:'dep',p,trip:t});
+  state.legs=state.legs.filter(l=>l.src!==p); state.legs.push(...d.legs);
+  if(p==='f'&&d.checkIn){ const ev=state.events.find(x=>x.cat==='住宿'&&x.title==='入住'); if(ev){ev.date=d.checkIn.date;ev.time=d.checkIn.time;ev.note=t.fEta?'':'依實際抵達時間調整';} }
+  renderLegs(); renderEvents(); save();
+}
+$('todoCard').addEventListener('change',async e=>{
+  const p=e.target.dataset&&e.target.dataset.dep; if(!p)return; const k=e.target.dataset.k, t=state.trip;
+  if(k==='Time'&&!e.target.value)return;
+  t[p+k]=e.target.value;
+  try{ await applyDep(p); showMsg(''); }catch(err){ showMsg('無法更新交通:'+err.message); }
+});
+async function runWizard(){
+  const t=state.trip;
+  if(!t.raceId){alert('請先選擇馬拉松');return;} if(!ORIGINS[t.originId]){alert('請先選擇出發地');return;}
+  if((state.events.length||state.legs.length)&&!confirm('會用新的規劃取代目前的行程與交通段落(預算與清單保留),要繼續嗎?'))return;
+  const b=$('btnWiz'); b.disabled=true;
+  try{
+    await ensureRace(t.raceId);
+    const d=await api('trip-plan',{op:'plan',trip:t});
+    Object.assign(t,d.patch); state.events=d.events; state.legs=d.legs;
+    $('wizWarn').hidden=false; $('wizWarn').textContent=d.warn;
+    showMsg(''); renderAll(); save();
+    $('summaryCard').scrollIntoView({behavior:'smooth'});
+  }catch(e){ alert('無法產生行程:'+e.message); }
+  finally{ b.disabled=false; }
+}
+$('btnWiz').onclick=runWizard;
+document.querySelector('[data-t=raceId]').addEventListener('change',async e=>{
+  const id=e.target.value; if(!id)return;
+  try{ await ensureRace(id); showMsg(''); }catch(err){ showMsg('無法載入賽事資料:'+err.message); return; }
+  if(state.trip.raceId!==id) return;
+  const R=RD[id]; state.trip.date=R.next.date; state.trip.startTime=R.next.startTime;
+  fillTrip(); save();
+});
+function renderAll(){ fillTrip(); renderLegs(); renderEvents(); renderBudget(); renderCheck(); drawRoute(); }
+
+// ---------- 事件 ----------
+function byId(arr,id){return arr.find(x=>x.id===id);}
+const evBind=(t,f)=>[$('events'),$('evEve')].forEach(el=>el.addEventListener(t,f));
+const legBind=(t,f)=>[$('legs'),$('legsEve')].forEach(el=>el.addEventListener(t,f));
+document.querySelectorAll('[data-t]').forEach(el=>el.addEventListener('input',()=>{
+  const k=el.dataset.t; state.trip[k]=k==='people'?Math.max(1,+el.value||1):(el.type==='number'?(parseFloat(el.value)||0):el.value);
+  updateWristLink(); renderDep(); renderFlow(); if(k==='people')renderTotals(); if(k==='date'||k==='tz')renderEvents(); save();
+}));
+evBind('input',e=>{ const row=e.target.closest('[data-id]'); if(!row||!e.target.dataset.f)return; const o=byId(state.events,row.dataset.id); o[e.target.dataset.f]=e.target.value; save(); });
+evBind('change',e=>{ if(['time','date','cat'].includes(e.target.dataset.f)){ const row=e.target.closest('[data-id]'); const o=byId(state.events,row.dataset.id); if(!o.date||!o.time)return; renderEvents(); } });
+evBind('click',e=>{ if(!e.target.matches('[data-del]'))return; const id=e.target.closest('[data-id]').dataset.id; state.events=state.events.filter(x=>x.id!==id); renderEvents(); save(); });
+$('budget').addEventListener('input',e=>{ const row=e.target.closest('[data-id]'); if(!row||!e.target.dataset.f)return; const o=byId(state.budget,row.dataset.id); const f=e.target.dataset.f; o[f]=f==='amount'?(+e.target.value||0):(f==='per'?+e.target.value:e.target.value); renderTotals(); save(); });
+$('budget').addEventListener('click',e=>{ if(!e.target.matches('[data-del]'))return; const id=e.target.closest('[data-id]').dataset.id; state.budget=state.budget.filter(x=>x.id!==id); renderBudget(); save(); });
+$('check').addEventListener('change',e=>{ if(e.target.type!=='checkbox')return; const o=byId(state.checklist,e.target.closest('[data-id]').dataset.id); o.done=e.target.checked; renderCheck(); save(); });
+$('check').addEventListener('click',e=>{ if(!e.target.matches('[data-del]'))return; const id=e.target.closest('[data-id]').dataset.id; state.checklist=state.checklist.filter(x=>x.id!==id); renderCheck(); save(); });
+$('nCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+$('btnAddEv').onclick=()=>{
+  const date=$('nDate').value||state.trip.date, time=$('nTime').value||'09:00', title=$('nTitle').value.trim();
+  if(!date){alert('請先選日期(或在基本資料填賽事日期)');return;} if(!title){$('nTitle').focus();return;}
+  state.events.push({id:uid(),date,time,cat:$('nCat').value,title,note:''}); $('nTitle').value=''; renderEvents(); save();
+};
+$('nTitle').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnAddEv').click();});
+legBind('input',e=>{ const row=e.target.closest('[data-id]'); if(!row||!e.target.dataset.f)return; byId(state.legs,row.dataset.id)[e.target.dataset.f]=e.target.value; save(); });
+legBind('change',e=>{ if(['date','time'].includes(e.target.dataset.f)){ renderLegs(); renderEvents(); } else if(e.target.dataset.f){ renderEvents(); } });
+legBind('click',e=>{
+  if(e.target.matches('[data-del]')){ const id=e.target.closest('[data-id]').dataset.id; state.legs=state.legs.filter(x=>x.id!==id); renderLegs(); renderEvents(); save(); }
+  else if(e.target.dataset.addleg){ const p=e.target.dataset.addleg, t=state.trip;
+    state.legs.push({id:uid(),phase:p,date:p==='go'?(t.arrive||''):p==='back'?(t.depart||''):p==='eve'?(t.date?addDays(t.date,-1):''):(t.date||''),time:'09:00',mode:(p==='race'||p==='eve')?'捷運':(t.mode||''),from:p==='back'?(t.place||''):(p==='go'?(t.origin||''):''),to:p==='back'?(t.origin||''):(p==='go'?(t.place||''):''),eta:'',etaDate:'',note:''});
+    renderLegs(); renderEvents(); save(); }
+});
+document.getElementById('pane-transport').addEventListener('click',e=>{
+  const p=e.target.dataset&&e.target.dataset.write; if(!p)return; const t=state.trip;
+  if(!t[p+'Date']||!t[p+'Time']){alert('請先填航班起飛日期與時間');return;}
+  applyDep(p).then(()=>showMsg(''),err=>alert('無法更新交通:'+err.message));
+});
+function showTab(n){ $('pane-transport').hidden=n!=='t'; $('pane-travel').hidden=n!=='v'; $('pane-eve').hidden=n!=='e'; $('tabT').classList.toggle('on',n==='t'); $('tabV').classList.toggle('on',n==='v'); $('tabE').classList.toggle('on',n==='e'); if(n==='v')drawRoute(); }
+$('tabT').onclick=()=>showTab('t'); $('tabV').onclick=()=>showTab('v'); $('tabE').onclick=()=>showTab('e');
+$('eCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+$('btnAddEve').onclick=()=>{ const D=state.trip.date, title=$('eTitle').value.trim(); if(!D){alert('請先在基本資料填賽事日期');return;} if(!title){$('eTitle').focus();return;} state.events.push({id:uid(),date:addDays(D,-1),time:$('eTime').value||'09:00',cat:$('eCat').value,title,note:''}); $('eTitle').value=''; renderEvents(); save(); };
+$('eTitle').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnAddEve').click();});
+$('btnAddBd').onclick=()=>{ state.budget.push({id:uid(),cat:'其他',name:'',amount:0,per:0}); renderBudget(); save(); };
+$('btnAddCk').onclick=()=>{ const t=$('cText').value.trim(); if(!t)return; state.checklist.push({id:uid(),group:$('cGroup').value,text:t,done:false}); $('cText').value=''; renderCheck(); save(); };
+$('cText').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnAddCk').click();});
+$('btnTpl').onclick=async()=>{
+  if(!state.trip.date){alert('請先在基本資料填「賽事日期」');return;}
+  if((state.events.length||state.legs.length)&&!confirm('會在現有事項之外新增一組範本事項,要繼續嗎?'))return;
+  try{ const t=await api('trip-plan',{op:'template',trip:state.trip}); state.events.push(...t.events); state.legs.push(...t.legs); renderLegs(); renderEvents(); save(); showMsg(''); }
+  catch(e){ alert('無法套用範本:'+e.message); }
+};
+$('btnPrint').onclick=()=>print();
+$('btnShare').onclick=()=>{
+  save(); let note='';
+  if(location.href.length>12000||(state.route&&!decodeState(location.hash.slice(1))?.route)) note='(連結已省略路線,路線請用「匯出 JSON」)';
+  const done=()=>{const b=$('btnShare'),t=b.textContent;b.textContent='已複製 ✓'+note;setTimeout(()=>b.textContent=t,2500);};
+  (navigator.clipboard?navigator.clipboard.writeText(location.href):Promise.reject()).then(done,()=>prompt('複製這個連結:',location.href));
+};
+
+/* ===== 匯出 Excel(.xlsx,純前端自己打包,不需外部套件) ===== */
+function crc32(b){ if(!crc32.t){crc32.t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;crc32.t[n]=c>>>0;}}
+  let c=0xFFFFFFFF; for(let i=0;i<b.length;i++)c=crc32.t[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zipStore(files){   // files:[[name,string]];不壓縮(store)
+  const enc=new TextEncoder(), parts=[], cen=[]; let off=0;
+  const u16=n=>[n&255,(n>>8)&255], u32=n=>[n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255];
+  files.forEach(([name,str])=>{
+    const nm=enc.encode(name), data=enc.encode(str), crc=crc32(data);
+    const lh=new Uint8Array([0x50,0x4b,3,4,20,0,0,8,0,0,0,0,0,0x21,...u32(crc),...u32(data.length),...u32(data.length),...u16(nm.length),0,0]);
+    parts.push(lh,nm,data);
+    cen.push({nm,crc,len:data.length,off}); off+=lh.length+nm.length+data.length;
+  });
+  let cl=0; cen.forEach(c=>{
+    const h=new Uint8Array([0x50,0x4b,1,2,20,0,20,0,0,8,0,0,0,0,0,0x21,...u32(c.crc),...u32(c.len),...u32(c.len),...u16(c.nm.length),0,0,0,0,0,0,0,0,0,0,0,0,...u32(c.off)]);
+    parts.push(h,c.nm); cl+=h.length+c.nm.length; });
+  parts.push(new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(cen.length),...u16(cen.length),...u32(cl),...u32(off),0,0]));
+  return new Blob(parts,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xlsxBlob(sheets){   // sheets:[{name,widths,rows:[[cell...]]}];cell 為字串或數字;第一列當標題
+  const col=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;};
+  const x=v=>String(v).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+  const sheetXml=sh=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${sh.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sh.rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{const ref=col(ci)+(ri+1), st=ri===0?' s="1"':'';
+      return typeof v==='number'?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`;}).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const files=[
+    ['[Content_Types].xml',H+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml',H+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((sh,i)=>`<sheet name="${x(sh.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels',H+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml',H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF14213D"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+    ...sheets.map((sh,i)=>[`xl/worksheets/sheet${i+1}.xml`,sheetXml(sh)])];
+  return zipStore(files);
+}
+function tripSheets(){
+  const t=state.trip, R=RD[t.raceId]||{}, WDN=['日','一','二','三','四','五','六'];
+  const dow=iso=>'週'+WDN[new Date(iso+'T00:00:00Z').getUTCDay()];
+  const rows=[...state.events.map(e=>({date:e.date,time:e.time,cat:e.cat,title:e.title,note:e.note})),
+    ...state.legs.filter(l=>l.date&&l.time).map(l=>({date:l.date,time:l.time,cat:'交通('+(l.mode||'')+')',title:`${l.from} → ${l.to}`,note:[l.eta?`${l.etaDate&&l.etaDate!==l.date?l.etaDate+' ':''}${l.eta} 抵達`:'',l.note].filter(Boolean).join(' · ')}))]
+    .sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const D=t.date;
+  const trip=[['日期','星期','距賽日','時間','類別','內容','備註'],
+    ...rows.map(r=>{const n=D?dayDiff(r.date,D):0; return [r.date,dow(r.date),n===0?'賽日':n<0?`賽前 ${-n} 天`:`賽後 ${n} 天`,r.time,r.cat,r.title,r.note||''];})];
+  const p=Math.max(1,+t.people||1); let total=0;
+  const bud=[['類別','項目','金額','計法','小計'],...state.budget.map(b=>{const v=(+b.amount||0)*(b.per?p:1); total+=v; return [b.cat,b.name,+b.amount||0,b.per?`每人 × ${p}`:'合計',v];}),['','總計','','',total],['','人均','','',Math.round(total/p)]];
+  const ck=[['分類','項目','完成'],...state.checklist.map(c=>[c.group,c.text,c.done?'✔':''])];
+  const info=[['項目','內容'],['賽事',t.name||R.name||''],['賽事日期',t.date||''],['起跑時間',t.startTime||''],['出發地',t.origin||''],['比賽地點',t.place||''],['出發日',t.arrive||''],['返程日',t.depart||''],['人數',+t.people||1]];
+  return [{name:'行程',widths:[12,7,10,8,14,48,48],rows:trip},{name:'預算',widths:[10,28,12,12,12],rows:bud},{name:'清單',widths:[14,40,8],rows:ck},{name:'基本資料',widths:[12,36],rows:info}];
+}
+function exportXlsx(){
+  const t=state.trip, name=(t.name||'賽事行程').replace(/[\\/:*?"<>|]/g,'')+(t.date?'_'+t.date:'')+'.xlsx';
+  const blob=xlsxBlob(tripSheets()); window.__xlsxBlob=blob;
+  const a=document.createElement('a'); a.download=name; a.href=URL.createObjectURL(blob); document.body.appendChild(a); a.click(); a.remove();
+}
+$('btnExport').onclick=()=>{ const a=document.createElement('a'); a.download='race-trip.json'; a.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'})); a.click(); };
+$('btnImport').onclick=()=>$('fileImport').click();
+$('fileImport').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f)return; f.text().then(t=>{ let s=null; try{s=normalize(JSON.parse(t));}catch(_){} if(!s){alert('檔案格式不正確');return;} state=s; renderAll(); save(); }); e.target.value=''; });
+$('btnReset').onclick=()=>{ if(!confirm('要清空目前所有資料嗎?'))return; state=defaultState(); renderAll(); save(); };
+
+// ---------- GPX 路線 ----------
+function bisectR(a,x){let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m]<=x)lo=m+1;else hi=m;}return lo;}
+function parseGpx(text){
+  const d=new DOMParser().parseFromString(text,'application/xml');
+  let pts=[...d.querySelectorAll('trkpt')]; if(pts.length<2)pts=[...d.querySelectorAll('rtept')];
+  pts=pts.map(p=>({lat:+p.getAttribute('lat'),lon:+p.getAttribute('lon'),ele:p.querySelector('ele')?+p.querySelector('ele').textContent:NaN})).filter(p=>isFinite(p.lat)&&isFinite(p.lon));
+  if(pts.length<2)return null;
+  const R=6371,rad=Math.PI/180; let dist=0; const cd=[0];
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dl=(b.lat-a.lat)*rad,dn=(b.lon-a.lon)*rad;
+    const h=Math.sin(dl/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dn/2)**2; dist+=2*R*Math.asin(Math.sqrt(h)); cd.push(dist);}
+  const n=Math.max(2,Math.round(dist/0.05)+1), at=(x,f)=>{const j=Math.min(Math.max(bisectR(cd,x)-1,0),pts.length-2);const t=Math.min(Math.max((x-cd[j])/((cd[j+1]-cd[j])||1),0),1);return f(pts[j])+(f(pts[j+1])-f(pts[j]))*t;};
+  const rt=[],el=[],hasEle=pts.every(p=>isFinite(p.ele));
+  if(hasEle){const raw=pts.map(p=>p.ele); pts.forEach((p,i)=>{const w=raw.slice(Math.max(0,i-4),i+5).sort((u,v)=>u-v); p.me=w[w.length>>1];});} // 先對原始點做 9 點中位數濾波
+  for(let i=0;i<n;i++){const x=dist*i/(n-1);rt.push([at(x,p=>p.lat),at(x,p=>p.lon)]); if(hasEle)el.push(at(x,p=>p.me));}
+  const sm=rt.map((q,i)=>i&&i<n-1?[(rt[i-1][0]+q[0]+rt[i+1][0])/3,(rt[i-1][1]+q[1]+rt[i+1][1])/3]:q).map(q=>[+q[0].toFixed(5),+q[1].toFixed(5)]);
+  let gain=null;
+  if(hasEle){ // 移動平均(約 ±250 m)後,以每公里取樣加總爬升
+    const ma=el.map((_,i)=>{const w=el.slice(Math.max(0,i-5),i+6);return w.reduce((a,b)=>a+b,0)/w.length;});
+    const stepKm=dist/(n-1); let prev=ma[0]; gain=0;
+    for(let k=1;k<=Math.ceil(dist);k++){const e=ma[Math.min(n-1,Math.round(Math.min(k,dist)/stepKm))]; gain+=Math.max(0,e-prev); prev=e;}
+  }
+  return {pts:sm,km:+dist.toFixed(2),gain:gain===null?null:Math.round(gain)};
+}
+$('gpx').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f)return; f.text().then(t=>{ const r=parseGpx(t); if(!r){alert('讀不到 GPX 路線點');return;} state.route=r; drawRoute(); save(); }); });
+function drawRoute(){
+  const card=$('routeCard'), r=state.route; card.classList.toggle('empty',!r);
+  const c=$('map'); if(!r){ c.style.display='none'; $('routeStat').innerHTML=''; return; }
+  c.style.display='block';
+  $('routeStat').innerHTML=`<div>路線距離<b>${r.km} km</b></div>${r.gain!==null?`<div>總爬升<b>+${r.gain} m</b></div>`:''}`;
+  const dpr=devicePixelRatio||1, w=c.clientWidth||600, pts=r.pts, lat0=pts[0][0], kx=111320*Math.cos(lat0*Math.PI/180), ky=110574;
+  const xy=pts.map(p=>[(p[1]-pts[0][1])*kx,(p[0]-lat0)*ky]);
+  const xs=xy.map(p=>p[0]), ys=xy.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+  const pad=24,bw=Math.max(x1-x0,1),bh=Math.max(y1-y0,1),sc=(w-2*pad)/bw,h=Math.min(520,Math.max(160,bh*sc+2*pad)),s2=Math.min(sc,(h-2*pad)/bh);
+  c.style.height=h+'px'; c.width=w*dpr; c.height=h*dpr; const x=c.getContext('2d'); x.scale(dpr,dpr);
+  const ox=(w-bw*s2)/2, oy=(h-bh*s2)/2, P=p=>[ox+(p[0]-x0)*s2,h-oy-(p[1]-y0)*s2];
+  x.strokeStyle='#e4572e'; x.lineWidth=3; x.lineJoin='round'; x.beginPath(); xy.forEach((p,i)=>{const q=P(p); i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]);}); x.stroke();
+  x.font='11px sans-serif'; x.textAlign='center'; x.textBaseline='middle'; const stepKm=r.km/(pts.length-1);
+  for(let k=5;k<r.km;k+=5){const q=P(xy[Math.round(k/stepKm)]); x.fillStyle='#1b1f24'; x.beginPath(); x.arc(q[0],q[1],3,0,7); x.fill(); x.fillText(k,q[0]+9,q[1]-9);}
+  const st=P(xy[0]), en=P(xy[xy.length-1]); x.font='bold 12px sans-serif';
+  x.fillStyle='#2b8a3e'; x.beginPath(); x.arc(st[0],st[1],6,0,7); x.fill(); x.fillText('起',st[0]-14,st[1]-10);
+  x.fillStyle='#1b1f24'; x.beginPath(); x.arc(en[0],en[1],6,0,7); x.fill(); x.fillText('終',en[0]+14,en[1]+12);
+}
+addEventListener('resize',drawRoute);
+addEventListener('beforeprint',drawRoute);
+
+load(); renderAll();
+(async()=>{
+  try{ await loadList(); if(state.trip.raceId) await ensureRace(state.trip.raceId); showMsg(''); }
+  catch(e){ showMsg('無法載入賽事資料:'+e.message+'。請重新整理頁面再試。'); }
+  renderAll(); save();
+})();
+</script>
+<footer class="copy"><div>© 2026 jettshen　版權所有,保留一切權利 (All rights reserved)。</div><div>非官方工具,賽事資訊以各主辦單位公告為準。賽事日期與起跑時間為 2026/12/21 的網路查詢快照,請再以官網確認。</div></footer>
+</body>
+</html>

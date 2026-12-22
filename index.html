@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<!--
+  賽事配速手環產生器
+  © 2026 jettshen. All rights reserved. 版權所有,保留一切權利。
+  未經書面授權,不得複製、修改、散布或用於商業用途。
+  賽事名稱、日期等公開資訊,權利歸各主辦單位所有。
+-->
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>賽事配速手環產生器</title>
+<meta name="description" content="輸入目標完賽時間,依坡度與轉彎算出每公里配速,輸出可列印的手環與手機桌布。">
+<meta name="author" content="jettshen">
+<meta name="copyright" content="© 2026 jettshen. All rights reserved.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="賽事配速手環產生器">
+<meta property="og:description" content="輸入目標完賽時間,依坡度與轉彎算出每公里配速,輸出可列印的手環與手機桌布。">
+<meta property="og:locale" content="zh_TW">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%83%3C/text%3E%3C/svg%3E">
+<link rel="canonical" href="https://jettshen.github.io/marathon-tools-web/">
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1f24; --mute:#6b7380; --acc:#e4572e; --up:#d9480f; --down:#2b8a3e; --line:#e3e6ea; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:20px 16px 8px; max-width:960px; margin:0 auto; }
+  h1 { margin:0 0 4px; font-size:22px; }
+  header p { margin:0; color:var(--mute); font-size:14px; }
+  main { max-width:960px; margin:0 auto; padding:8px 16px 40px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  label { display:block; font-size:13px; color:var(--mute); margin-bottom:4px; }
+  select,input[type=text],input[type=file] { width:100%; padding:10px; font-size:16px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  input[type=range] { width:100%; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  button { padding:10px 16px; font-size:15px; border:0; border-radius:8px; background:var(--acc); color:#fff; cursor:pointer; }
+  button.alt { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .sum { display:flex; gap:20px; flex-wrap:wrap; font-size:14px; color:var(--mute); }
+  .sum b { color:var(--ink); font-size:18px; display:block; }
+  table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+  th,td { padding:6px 8px; text-align:right; border-bottom:1px solid var(--line); font-size:15px; }
+  th:first-child,td:first-child { text-align:left; }
+  .up { color:var(--up); } .down { color:var(--down); }
+  .note { font-size:12px; color:var(--mute); line-height:1.6; }
+  canvas#map { width:100%; display:block; background:#fafbfc; border-radius:8px; }
+  canvas#prof { width:100%; height:110px; display:block; }
+  @page { size:A4 portrait; margin:8mm; }
+  #bandCard { overflow-x:auto; }
+  #band { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  #band .calib, #band .copy2 { display:none; }
+  #band .hint { font-size:12px; color:var(--mute); margin:8px 0 0; line-height:1.6; }
+  #band .pair { display:flex; gap:12mm; align-items:flex-start; }
+  .bandsheet { box-sizing:border-box; border:.35mm solid #000; display:flex; flex-direction:column; background:#fff; color:#000; font-variant-numeric:tabular-nums; flex:none; }
+  .bandsheet .bh { display:flex; flex-direction:column; align-items:center; justify-content:center; border-bottom:.6mm solid #000; line-height:1.2; flex:none; }
+  .bandsheet .bh b { font-size:5.4mm; } .bandsheet .bh span { font-size:2.6mm; }
+  .bandsheet .rows { flex:1; display:flex; flex-direction:column; min-height:0; }
+  .bandsheet .r { height:var(--rh); box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; padding:0 1.2mm; border-bottom:.15mm solid #888; font-size:var(--fs); white-space:nowrap; overflow:hidden; }
+  .bandsheet .r.five { border-bottom:.5mm solid #000; }
+  .bandsheet .r.half { background:#ddd; }
+  .bandsheet .r .k { font-weight:700; min-width:8mm; }
+  .bandsheet .r .c { font-weight:700; }
+  .bandsheet .r .t { min-width:7mm; text-align:right; font-size:.85em; }
+  .bandsheet .r.kr { padding:0 2mm; }
+  .bandsheet .r.kr .k { font-size:var(--kfs); }
+  .bandsheet .r.kr .c { font-size:var(--kfs); display:block; text-align:right; }
+  .bandsheet .r.kr .sub { display:block; font-weight:400; font-size:2.6mm; text-align:right; }
+  .bandsheet .bf { display:flex; flex-direction:column; align-items:center; justify-content:center; border-top:.6mm solid #000; border-bottom:.35mm dashed #000; font-size:2.4mm; line-height:1.3; flex:none; text-align:center; }
+  .bandsheet .ov { display:flex; align-items:center; justify-content:center; font-size:2.6mm; font-weight:700; flex:none; }
+  @media print {
+    body { background:#fff; }
+    header, .card:not(#bandCard), .row, .note { display:none !important; }
+    main { padding:0; display:block; }
+    #bandCard { border:0; padding:0; background:none; overflow:visible; }
+    #band .calib { display:block; margin-bottom:5mm; font-size:3mm; }
+    #band .calib i { display:block; width:100mm; height:0; border-top:.4mm solid #000; margin-bottom:1mm; position:relative; }
+    #band .calib i::before, #band .calib i::after { content:""; position:absolute; top:-1.5mm; height:3mm; border-left:.4mm solid #000; }
+    #band .calib i::before { left:0; } #band .calib i::after { right:0; }
+    #band .copy2 { display:block; }
+    #band .hint { display:none; }
+  }
+  main { grid-template-columns:minmax(0,1fr); } .card { min-width:0; } .grid > * { min-width:0; } select,input { max-width:100%; } input[type=range] { width:100%; }
+  #tbl { min-width:420px; }
+  footer.copy { max-width:1200px; margin:0 auto; padding:18px 16px 36px; text-align:center; font-size:12px; line-height:1.9; color:#6b7380; }
+  @media print { footer.copy { padding:2mm 0 0; font-size:7pt; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏃 賽事配速手環產生器</h1>
+  <p>選賽事、輸入目標時間，依各公里坡度調整配速。可列印剪下貼在手腕，或存成手機桌布。</p>
+</header>
+<main>
+  <div id="apiMsg" class="note" role="alert" style="color:#c92a2a;font-size:14px;display:none"></div>
+  <section class="card">
+    <div class="grid">
+      <div><label>賽事</label><select id="race"></select></div>
+      <div><label>目標完賽時間(時:分:秒)</label><input id="target" type="text" value="4:30:00" inputmode="numeric"></div>
+      <div><label>前後半策略:<span id="splitLbl"></span></label>
+        <input id="split" type="range" min="-60" max="60" step="5" value="0"></div>
+      <div><label>爬升敏感度:<span id="sensLbl"></span></label>
+        <input id="sens" type="range" min="0" max="2" step="0.1" value="1"></div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div><label>轉彎減速:<span id="tsensLbl"></span></label>
+        <input id="tsens" type="range" min="0" max="3" step="0.1" value="1"></div>
+      <div><label>手腕圍(mm,量戴手錶的另一隻手)</label><input id="wrist" type="text" value="220" inputmode="numeric"></div>
+      <div><label>手錶多量距離(%)</label><input id="wfac" type="text" value="0.8" inputmode="decimal"></div>
+    </div>
+    <div id="gpxWrap" class="row" style="align-items:end">
+      <div style="flex:1;min-width:220px"><label>自備路線 GPX(可選,用你自己的海拔與路線計算)</label><input id="gpx" type="file" accept=".gpx"></div>
+    </div>
+    <div class="row">
+      <button id="btnPrint">列印手環</button>
+      <button id="btnPng" class="alt">下載手機桌布 PNG</button>
+      <button id="btnCsv" class="alt">下載 CSV</button>
+      <button id="btnLink" class="alt">複製分享連結</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="sum">
+      <div>平均配速<b id="sAvg">-</b></div>
+      <div>手錶均速<b id="sWatch">-</b></div>
+      <div>目標時間<b id="sTime">-</b></div>
+      <div>總爬升 / 總下降<b id="sElev">-</b></div>
+      <div>半程通過<b id="sHalf">-</b></div>
+    </div>
+    <canvas id="prof"></canvas>
+  </section>
+
+  <section class="card" id="mapCard">
+    <div class="sum" style="margin-bottom:8px"><div>急轉彎(≥60°)<b id="mTurns">-</b></div><div>迴轉(≥140°)<b id="mU">-</b></div><div>最密集一公里<b id="mDense">-</b></div></div>
+    <canvas id="map"></canvas>
+    <div class="note" style="margin-top:6px">線條顏色越橘越彎;橘色圓點為急轉彎(數字=第幾公里),黑點為每 5 公里標記。</div>
+  </section>
+
+  <section class="card" id="bandCard">
+    <div class="sum" style="margin-bottom:8px"><div>配速手環預覽<b id="bandInfo">-</b></div></div>
+    <div id="band"></div>
+  </section>
+
+  <section class="card" style="overflow-x:auto"><table id="tbl"></table></section>
+
+  <section class="card note">
+    <b>說明</b><br>
+    • 坡度調整:採用 Minetti 2002 的跑步能量成本公式,配速倍率 = 該坡度能量成本 ÷ 平路能量成本(+1% 約慢 5.5%,+3% 約慢 17%,−1% 約快 5%),坡度取 ±15% 內。「爬升敏感度」1.0× 為完整套用,0 為不調整;最後整體校正使總時間等於目標。<br>
+    • <b id="srcNote"></b><br>
+    • 轉彎減速:60° 以上的轉彎,每處約損失 角度×0.04 秒(60°≈2.4 秒、U 型迴轉≈6 秒)×敏感度,攤進該公里配速;無路線資料的賽事不套用。<br>
+    • 所有設定會自動存在網址,複製網址或按「複製分享連結」就能分享同一份計畫。自己上傳的 GPX 不會存進網址。<br>
+    • 前後半策略:正值=前半較慢(負分段),負值=前半較快。
+  </section>
+</main>
+
+
+
+<script>
+// 配速計算與賽事資料都在伺服器端;這個頁面只負責輸入、顯示、列印與下載。
+const API='https://otjwimmoinpbmjctfwpl.supabase.co/functions/v1';
+const API_KEY='sb_publishable_Q60g0JKTmY02JGxo1Klgwg_RXhpaFg0';   // 公開金鑰,可放前端
+const RACE_LIST=[['standard','渣打臺北公益馬拉松 全馬(2023 路線)'],['wanjinshi','新北萬金石馬拉松(示意)'],['flat','平路全馬(無爬升)'],['half','平路半馬(無爬升)']];
+
+const $ = id => document.getElementById(id);
+const raceSel = $('race');
+RACE_LIST.forEach(([k,n])=>raceSel.add(new Option(n,k)));
+const pad = n => String(n).padStart(2,'0');
+function fmtT(s){ s=Math.round(s); const h=Math.floor(s/3600),m=Math.floor(s%3600/60); return (h?h+':'+pad(m):m)+':'+pad(s%60); }
+function fmtP(s){ s=Math.round(s); return Math.floor(s/60)+"'"+pad(s%60)+'"'; }
+function parseT(t){ const p=t.trim().split(/[:：]/).map(Number); if(p.some(isNaN)||p.length<2||p.length>3)return null; return p.length==3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1]; }
+function interp(a, x){ if(x<=a[0][0])return a[0][1]; for(let i=1;i<a.length;i++){ if(x<=a[i][0]){const[x0,y0]=a[i-1],[x1,y1]=a[i];return y0+(y1-y0)*(x-x0)/(x1-x0||1);} } return a[a.length-1][1]; }
+
+let model = null, gpxProfile = null, reqId = 0, timer = null;
+const cache = new Map();
+
+function showMsg(t){ const e=$('apiMsg'); e.textContent=t||''; e.style.display=t?'block':'none'; }
+
+async function callPace(body){
+  const key=JSON.stringify(body);
+  if(cache.has(key)) return cache.get(key);
+  const r=await fetch(API+'/pace',{method:'POST',headers:{'Content-Type':'application/json','apikey':API_KEY,'Authorization':'Bearer '+API_KEY},body:key});
+  let d=null; try{ d=await r.json(); }catch(e){}
+  if(!r.ok) throw new Error(r.status===429?'查詢太頻繁,請稍後再試。':(d&&d.error)||('伺服器回應錯誤('+r.status+')'));
+  if(cache.size>40) cache.clear();
+  cache.set(key,d); return d;
+}
+
+function compute(){      // 更新標籤立即顯示,計算送到伺服器(稍微延遲,避免拖動滑桿時一直送出)
+  const split=+$('split').value, sens=+$('sens').value, tsens=+$('tsens').value;
+  $('splitLbl').textContent = split===0?'均速':(split>0?`前半比後半慢 ${split} 秒/km`:`前半比後半快 ${-split} 秒/km`);
+  $('sensLbl').textContent = sens.toFixed(1)+'×';
+  $('tsensLbl').textContent = tsens===0?'關閉':tsens.toFixed(1)+'×';
+  clearTimeout(timer); timer=setTimeout(doCompute,gpxProfile||!model?0:200);
+}
+async function doCompute(){
+  const target=parseT($('target').value); if(!target) return;
+  const body={target,split:+$('split').value,sens:+$('sens').value,tsens:+$('tsens').value,wrist:+$('wrist').value||220,wf:Math.max(0,+$('wfac').value)||0};
+  if(gpxProfile) body.custom={dist:gpxProfile.dist,anchors:gpxProfile.anchors,route:gpxProfile.route}; else body.race=raceSel.value;
+  const my=++reqId;
+  try{
+    const res=await callPace(body);
+    if(my!==reqId) return;              // 已有更新的請求,丟棄舊結果
+    showMsg('');
+    model={res,segs:res.segs,D:res.dist,target:res.target,up:res.up,down:res.down,avg:res.avg,name:gpxProfile?gpxProfile.name:res.name};
+    render();
+  }catch(e){ if(my===reqId) showMsg('無法取得計算結果:'+(e.message||'網路錯誤')+(model?'(畫面為上一次的結果)':'')); }
+}
+
+function render(){
+  const m=model; if(!m)return;
+  $('sAvg').textContent=fmtP(m.avg)+'/km'; $('sWatch').textContent=fmtP(m.res.watchAvg)+'/km';
+  $('sTime').textContent=fmtT(m.target);
+  $('sElev').textContent=`+${Math.round(m.up)} / −${Math.round(m.down)} m`;
+  $('sHalf').textContent=fmtT(m.res.half);
+  let h='<tr><th>公里</th><th>配速</th><th>累計</th><th>坡度</th><th>手錶</th><th>轉彎</th></tr>';
+  m.segs.forEach(s=>{
+    const cls=s.g>0.5?'up':s.g<-0.5?'down':'';
+    const arrow=s.g>0.5?'▲':s.g<-0.5?'▼':'–';
+    h+=`<tr><td>${Number.isInteger(s.km)?s.km:s.km.toFixed(3)}</td><td><b>${fmtP(s.pace)}</b></td><td>${fmtT(s.cum)}</td><td class="${cls}">${arrow} ${s.g.toFixed(1)}%</td><td>${fmtP(s.watch)}</td><td>${s.turns||''}</td></tr>`;
+  });
+  $('tbl').innerHTML=h;
+  $('srcNote').textContent = gpxProfile ? '路線資料:你上傳的 GPX(已平滑處理)。' : (m.res.srcNote ? '路線資料:'+m.res.srcNote+'。非主辦單位官方檔案,每年路線可能微調,賽前請核對官方公告。' : '內建海拔為估算的示意資料,非官方 GPX;正式使用前請上傳該賽事 GPX。');
+  drawProfile(); buildBand(); analyzeAndDrawMap(); writeUrl();
+}
+
+const turnMark=s=>s.turnMarks||'';
+function drawProfile(){
+  const c=$('prof'), dpr=devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight;
+  c.width=w*dpr; c.height=h*dpr; const x=c.getContext('2d'); x.scale(dpr,dpr);
+  const m=model, pts=m.res.profile;
+  const es=pts.map(p=>p[1]); let lo=Math.min(...es), hi=Math.max(...es); if(hi-lo<20){hi=lo+20;}
+  x.fillStyle='rgba(228,87,46,.18)'; x.strokeStyle='#e4572e'; x.lineWidth=2; x.beginPath();
+  pts.forEach((p,i)=>{const px=p[0]/m.D*w, py=h-8-(p[1]-lo)/(hi-lo)*(h-24); i?x.lineTo(px,py):x.moveTo(px,py);});
+  x.stroke(); x.lineTo(w,h); x.lineTo(0,h); x.fill();
+  x.fillStyle='#6b7380'; x.font='11px sans-serif'; x.fillText(`${Math.round(hi)}m`,4,12); x.fillText(`${Math.round(lo)}m`,4,h-2);
+}
+function buildBand(){
+  const m=model, D=m.D, r=m.res;
+  const wrist=Math.min(240,Math.max(140,+$('wrist').value||220));
+  const HEAD=18, FOOT=10, OVER=20, L=wrist+OVER, W=42;
+  const rows=r.band.rows;
+  const rh=(L-HEAD-FOOT-OVER)/rows.length;
+  const rowHtml=rows.map(x=>`<div class="r kr five"><span class="k">${x.km}</span><span class="c">${fmtT(x.cum)}<span class="sub">${fmtP(x.pace)}/km${x.turns?` · 轉彎${x.turns}`:''}</span></span></div>`).join('');
+  const kfs=Math.min(7,rh*0.42).toFixed(2);
+  const sheet=`<div class="bandsheet" style="width:${W}mm;height:${L}mm;--rh:${rh.toFixed(3)}mm;--kfs:${kfs}mm">
+    <div class="bh" style="height:${HEAD}mm"><b>${fmtT(m.target)}</b><span>均速 ${fmtP(m.avg)}/km</span><span>手錶 ${fmtP(r.watchAvg)}/km</span></div>
+    <div class="rows">${rowHtml}</div>
+    <div class="bf" style="height:${FOOT}mm"><span>晶片時間(落後目標時)</span><b>B ${fmtT(r.band.b)} · C ${fmtT(r.band.c)}</b></div>
+    <div class="ov" style="height:${OVER}mm">重疊黏貼處</div></div>`;
+  $('bandInfo').textContent=`${W} × ${L} mm`;
+  $('band').innerHTML=`<div class="calib"><i></i>校正線:印出後應剛好 100 mm。列印比例請選 100%(不要選「符合頁面」)。沿外框裁下,兩條一樣,一條備用。</div>
+    <div class="pair">${sheet}<div class="copy2">${sheet}</div></div>
+    <p class="hint">A4 直式、列印比例 100%。長度 = 手腕圍 + 20 mm 重疊黏貼處。每 5 公里一列:累計時間,下方小字為這 5 公里的平均配速(公里牌)與轉彎數(60° 以上)。B、C 為目標 +2%、+4% 的備用完賽時間。</p>`;
+}
+function downloadPng(){
+  if(!model) return;
+  const m=model, W=1170, H=2532, c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
+  x.fillStyle='#0f1318'; x.fillRect(0,0,W,H);
+  x.fillStyle='#fff'; x.textBaseline='top'; x.font='bold 54px sans-serif'; x.fillText(m.name,60,560);
+  x.fillStyle='#e4572e'; x.font='bold 84px sans-serif'; x.fillText(fmtT(m.target),60,640);
+  x.fillStyle='#9aa4b2'; x.font='34px sans-serif'; x.fillText(`平均 ${fmtP(m.avg)}/km   總爬升 +${Math.round(m.up)}m`,60,750);
+  x.fillStyle='#9aa4b2'; x.font='28px sans-serif'; x.fillText('▲上坡 ▼下坡 ↱右轉 ↰左轉 ↩迴轉',60,800);
+  const per=Math.ceil(m.segs.length/2), top=870, rh=Math.min(70,(H-top-120)/per);
+  [0,1].forEach(col=>{
+    const x0=40+col*570;
+    m.segs.slice(col*per,(col+1)*per).forEach((s,i)=>{
+      const y=top+i*rh, five=Number.isInteger(s.km)&&s.km%5===0;
+      if(five){x.fillStyle='rgba(228,87,46,.22)';x.fillRect(x0-10,y-4,550,rh-2);}
+      x.font=(five?'bold ':'')+'34px sans-serif';
+      x.fillStyle='#9aa4b2'; x.fillText((Number.isInteger(s.km)?s.km:'終')+(s.g>0.5?'▲':s.g<-0.5?'▼':''),x0,y);
+      x.fillStyle='#fff'; x.fillText(fmtP(s.pace),x0+130,y);
+      x.fillStyle='#9aa4b2'; x.fillText(fmtT(s.cum),x0+280,y);
+      x.fillStyle='#e4572e'; x.font='bold 32px sans-serif'; x.textAlign='right'; x.fillText(turnMark(s),x0+535,y); x.textAlign='left';
+    });
+  });
+  const a=document.createElement('a'); a.download='pace-wallpaper.png'; a.href=c.toDataURL('image/png'); a.click();
+}
+function downloadCsv(){
+  if(!model) return;
+  const rows=['公里,配速,累計時間,坡度%',...model.segs.map(s=>`${s.km},${fmtP(s.pace)},${fmtT(s.cum)},${s.g.toFixed(2)}`)];
+  const a=document.createElement('a'); a.download='pace.csv'; a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.join('\n')],{type:'text/csv'})); a.click();
+}
+
+// ---- 2D 路線與轉彎(資料來自伺服器,已降低解析度)----
+function analyzeAndDrawMap(){
+  const card=$('mapCard'), r=model.res;
+  if(!r.map){ card.style.display='none'; return; }
+  card.style.display='';
+  const ts=r.turnSummary;
+  $('mTurns').textContent=ts.sharp+' 處'; $('mU').textContent=ts.uturn+' 處';
+  $('mDense').textContent=ts.dense?`第 ${ts.dense.km} 公里(${ts.dense.n} 處)`:'無';
+  drawMap();
+}
+function drawMap(){
+  if(!model||!model.res.map) return;
+  const mp=model.res.map, pts=mp.pts;
+  const c=$('map'), dpr=devicePixelRatio||1, w=c.clientWidth||600;
+  const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+  const pad=24, bw=Math.max(x1-x0,1), bh=Math.max(y1-y0,1);
+  const sc=(w-2*pad)/bw, h=Math.min(560,Math.max(160,bh*sc+2*pad)), s2=Math.min(sc,(h-2*pad)/bh);
+  c.style.height=h+'px'; c.width=w*dpr; c.height=h*dpr;
+  const x=c.getContext('2d'); x.scale(dpr,dpr);
+  const ox=(w-bw*s2)/2, oy=(h-bh*s2)/2, P=p=>[ox+(p[0]-x0)*s2, h-oy-(p[1]-y0)*s2];
+  x.lineCap='round'; x.lineWidth=3;
+  for(let i=0;i<pts.length-1;i++){
+    const t=Math.min(Math.abs(pts[i][2])/90,1), r=Math.round(154+(228-154)*t), g=Math.round(164+(87-164)*t), b=Math.round(178+(46-178)*t);
+    x.strokeStyle=`rgb(${r},${g},${b})`; const a=P(pts[i]), bb=P(pts[i+1]); x.beginPath(); x.moveTo(a[0],a[1]); x.lineTo(bb[0],bb[1]); x.stroke();
+  }
+  x.font='11px sans-serif'; x.textBaseline='middle'; x.textAlign='center';
+  mp.marks.forEach(k=>{ const q=P([k.x,k.y]); x.fillStyle='#1b1f24'; x.beginPath(); x.arc(q[0],q[1],3,0,7); x.fill(); x.fillText(k.km,q[0]+9,q[1]-9); });
+  mp.turns.forEach(t=>{ const q=P([t.x,t.y]); x.fillStyle=Math.abs(t.angle)>=140?'#c92a2a':'#e4572e'; x.beginPath(); x.arc(q[0],q[1],6,0,7); x.fill(); x.fillStyle='#fff'; x.font='bold 8px sans-serif'; x.fillText(Math.ceil(t.km),q[0],q[1]+0.5); x.font='11px sans-serif'; });
+  const st=P(pts[0]), en=P(pts[pts.length-1]);
+  x.font='bold 12px sans-serif'; x.fillStyle='#2b8a3e'; x.beginPath(); x.arc(st[0],st[1],6,0,7); x.fill(); x.fillText('起',st[0]-14,st[1]-10);
+  x.fillStyle='#1b1f24'; x.beginPath(); x.arc(en[0],en[1],6,0,7); x.fill(); x.fillText('終',en[0]+14,en[1]+12);
+}
+
+// ---- GPX(在你的瀏覽器解析成海拔與座標,再送到伺服器計算;檔案本身不會上傳)----
+function bisectR(a,x){let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m]<=x)lo=m+1;else hi=m;}return lo;}
+function loadGpx(file){
+  file.text().then(t=>{
+    const d=new DOMParser().parseFromString(t,'application/xml');
+    const pts=[...d.querySelectorAll('trkpt')].map(p=>({lat:+p.getAttribute('lat'),lon:+p.getAttribute('lon'),ele:+(p.querySelector('ele')?.textContent)}));
+    if(pts.length<2||pts.some(p=>isNaN(p.ele))){alert('GPX 沒有可用的海拔資料');return;}
+    const R=6371, rad=Math.PI/180; let dist=0; const an=[[0,pts[0].ele]];
+    for(let i=1;i<pts.length;i++){
+      const a=pts[i-1],b=pts[i], dl=(b.lat-a.lat)*rad, dn=(b.lon-a.lon)*rad;
+      const h=Math.sin(dl/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dn/2)**2;
+      dist+=2*R*Math.asin(Math.sqrt(h)); an.push([dist,b.ele]);
+    }
+    const step=0.1, raw=[]; for(let k=0;k<=dist;k+=step) raw.push(interp(an,k));
+    const sm=raw.map((_,i)=>{let s=0,c=0;for(let j=Math.max(0,i-5);j<=Math.min(raw.length-1,i+5);j++){s+=raw[j];c++;}return s/c;});
+    const anchors=sm.map((e,i)=>[+(i*step).toFixed(3),+e.toFixed(1)]); anchors.push([+dist.toFixed(3),+sm[sm.length-1].toFixed(1)]);
+    const cd=an.map(a=>a[0]), n2=Math.max(2,Math.round(dist*20)+1), rt=[];
+    for(let i=0;i<n2;i++){ const x=dist*i/(n2-1); let j=Math.min(Math.max(bisectR(cd,x)-1,0),pts.length-2); const t=Math.min(Math.max((x-cd[j])/((cd[j+1]-cd[j])||1),0),1);
+      rt.push([pts[j].lat+(pts[j+1].lat-pts[j].lat)*t, pts[j].lon+(pts[j+1].lon-pts[j].lon)*t]); }
+    const route=rt.map((q,i)=>i&&i<n2-1?[(rt[i-1][0]+q[0]+rt[i+1][0])/3,(rt[i-1][1]+q[1]+rt[i+1][1])/3]:q).map(q=>[+q[0].toFixed(5),+q[1].toFixed(5)]);
+    gpxProfile={dist:+dist.toFixed(4),anchors,route,name:file.name.replace(/\.gpx$/i,'')+'(GPX)'};
+    compute();
+  });
+}
+
+['target','split','sens','tsens','wrist','wfac'].forEach(id=>$(id).addEventListener('input',compute));
+raceSel.addEventListener('change',()=>{gpxProfile=null;$('gpx').value='';compute();});
+$('gpx').addEventListener('change',e=>e.target.files[0]&&loadGpx(e.target.files[0]));
+$('btnPrint').onclick=()=>print(); $('btnPng').onclick=downloadPng; $('btnCsv').onclick=downloadCsv;
+// ---- 輸入存進網址 ----
+const URL_FIELDS={race:'race',t:'target',split:'split',sens:'sens',tsens:'tsens',wrist:'wrist',wf:'wfac'};
+function readUrl(){
+  const q=new URLSearchParams(location.search);
+  for(const [k,id] of Object.entries(URL_FIELDS)){
+    const v=q.get(k); if(v===null)continue;
+    const el=$(id);
+    if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===v))continue;
+    if(id==='target'&&!parseT(v))continue;
+    if(el.type==='range'&&!(isFinite(+v)&&+v>=+el.min&&+v<=+el.max))continue;
+    if((id==='wrist'||id==='wfac')&&!isFinite(+v))continue;
+    el.value=v;
+  }
+}
+function writeUrl(){
+  const q=new URLSearchParams();
+  for(const [k,id] of Object.entries(URL_FIELDS)) q.set(k,$(id).value);
+  try{ history.replaceState(null,'','?'+q.toString()); }catch(e){}
+}
+$('btnLink').onclick=()=>{
+  writeUrl();
+  const done=()=>{const b=$('btnLink'),t=b.textContent;b.textContent='已複製 ✓';setTimeout(()=>b.textContent=t,1500);};
+  (navigator.clipboard?navigator.clipboard.writeText(location.href):Promise.reject()).then(done,()=>prompt('複製這個連結:',location.href));
+};
+addEventListener('resize',()=>{if(model){drawProfile();drawMap();}});
+readUrl();
+compute();
+</script>
+<footer class="copy"><div>© 2026 jettshen　版權所有,保留一切權利 (All rights reserved)。</div><div>非官方工具,賽事資訊以各主辦單位公告為準。路線與配速資料僅供參考。</div></footer>
+</body>
+</html>
