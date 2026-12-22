@@ -129,9 +129,10 @@
   </section>
 
   <section class="card" id="mapCard">
+    <h2 id="mapTitle" style="margin:0 0 8px;font-size:16px">2D 路線與轉彎</h2>
     <div class="sum" style="margin-bottom:8px"><div>急轉彎(≥60°)<b id="mTurns">-</b></div><div>迴轉(≥140°)<b id="mU">-</b></div><div>最密集一公里<b id="mDense">-</b></div></div>
     <canvas id="map"></canvas>
-    <div class="note" style="margin-top:6px">線條顏色越橘越彎;橘色圓點為急轉彎(數字=第幾公里),黑點為每 5 公里標記。</div>
+    <div class="note" style="margin-top:6px">線條顏色越橘越彎;橘色圓點為急轉彎(數字=第幾公里),黑點為每 5 公里標記。無底圖,僅為路線形狀示意;內建路線為依公布路線描述的近似描繪(© OpenStreetMap contributors),實際請以主辦單位公告為準。</div>
   </section>
 
   <section class="card" id="bandCard">
@@ -285,6 +286,7 @@ function analyzeAndDrawMap(){
   const card=$('mapCard'), r=model.res;
   if(!r.map){ card.style.display='none'; return; }
   card.style.display='';
+  $('mapTitle').textContent='2D 路線與轉彎 — '+(model.name||'');
   const ts=r.turnSummary;
   $('mTurns').textContent=ts.sharp+' 處'; $('mU').textContent=ts.uturn+' 處';
   $('mDense').textContent=ts.dense?`第 ${ts.dense.km} 公里(${ts.dense.n} 處)`:'無';
