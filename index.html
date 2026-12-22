@@ -49,7 +49,9 @@
   #band { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   #band .calib, #band .copy2 { display:none; }
   #band .hint { font-size:12px; color:var(--mute); margin:8px 0 0; line-height:1.6; }
-  #band .pair { display:flex; gap:12mm; align-items:flex-start; }
+  #band .pair { display:flex; gap:12mm; align-items:flex-start; flex-wrap:wrap; }
+  #band .bandset { margin-bottom:6mm; } #band .bandset h3 { font-size:14px; margin:6px 0; }
+  @media print { #band .bandset { break-after:page; } #band .bandset:last-child { break-after:auto; } #band .bandset h3 { display:none; } }
   .bandsheet { box-sizing:border-box; border:.35mm solid #000; display:flex; flex-direction:column; background:#fff; color:#000; font-variant-numeric:tabular-nums; flex:none; }
   .bandsheet .bh { display:flex; flex-direction:column; align-items:center; justify-content:center; border-bottom:.6mm solid #000; line-height:1.2; flex:none; }
   .bandsheet .bh b { font-size:5.4mm; } .bandsheet .bh span { font-size:2.6mm; }
@@ -63,6 +65,7 @@
   .bandsheet .r.kr { padding:0 2mm; }
   .bandsheet .r.kr .k { font-size:var(--kfs); }
   .bandsheet .r.kr .c { font-size:var(--kfs); display:block; text-align:right; }
+  .bandsheet .r.kr.dn { padding:0 1.2mm; gap:1mm; } .bandsheet .r.kr.dn .k { min-width:5mm; font-size:var(--kfs); } .bandsheet .r.kr.dn .c { font-size:var(--kfs); text-align:left; flex:1; } .bandsheet .r.kr.dn .sub { font-size:calc(var(--kfs)*.85); font-weight:400; text-align:right; }
   .bandsheet .r.kr .sub { display:block; font-weight:400; font-size:2.6mm; text-align:right; }
   .bandsheet .bf { display:flex; flex-direction:column; align-items:center; justify-content:center; border-top:.6mm solid #000; border-bottom:.35mm dashed #000; font-size:2.4mm; line-height:1.3; flex:none; text-align:center; }
   .bandsheet .ov { display:flex; align-items:center; justify-content:center; font-size:2.6mm; font-weight:700; flex:none; }
@@ -105,6 +108,7 @@
         <input id="tsens" type="range" min="0" max="3" step="0.1" value="1"></div>
       <div><label>手腕圍(mm,量戴手錶的另一隻手)</label><input id="wrist" type="text" value="220" inputmode="numeric"></div>
       <div><label>手錶多量距離(%)</label><input id="wfac" type="text" value="0.8" inputmode="decimal"></div>
+      <div><label>手環版本</label><select id="bandType"><option value="both">兩種:每 5 公里 + 每公里</option><option value="five">每 5 公里(簡潔)</option><option value="km">每公里(詳細)</option></select></div>
     </div>
     <div id="gpxWrap" class="row" style="align-items:end">
       <div style="flex:1;min-width:220px"><label>自備路線 GPX(可選,用你自己的海拔與路線計算)</label><input id="gpx" type="file" accept=".gpx"></div>
@@ -235,22 +239,29 @@ function drawProfile(){
   x.fillStyle='#6b7380'; x.font='11px sans-serif'; x.fillText(`${Math.round(hi)}m`,4,12); x.fillText(`${Math.round(lo)}m`,4,h-2);
 }
 function buildBand(){
-  const m=model, D=m.D, r=m.res;
+  const m=model, r=m.res, type=$('bandType').value;
   const wrist=Math.min(240,Math.max(140,+$('wrist').value||220));
   const HEAD=18, FOOT=10, OVER=20, L=wrist+OVER, W=42;
-  const rows=r.band.rows;
-  const rh=(L-HEAD-FOOT-OVER)/rows.length;
-  const rowHtml=rows.map(x=>`<div class="r kr five"><span class="k">${x.km}</span><span class="c">${fmtT(x.cum)}<span class="sub">${fmtP(x.pace)}/km${x.turns?` · 轉彎${x.turns}`:''}</span></span></div>`).join('');
-  const kfs=Math.min(7,rh*0.42).toFixed(2);
-  const sheet=`<div class="bandsheet" style="width:${W}mm;height:${L}mm;--rh:${rh.toFixed(3)}mm;--kfs:${kfs}mm">
+  const five=r.band.rows.map(x=>({k:x.km,cum:x.cum,pace:x.pace,turns:x.turns}));
+  const per=m.segs.map(x=>({k:x.len<0.5?'終':x.km,cum:x.cum,pace:x.pace,turns:x.nTurns}));
+  const mk=(rows,dense)=>{
+    const rh=(L-HEAD-FOOT-OVER)/rows.length, kfs=Math.min(7,rh*(dense?0.62:0.42)).toFixed(2);
+    const rowHtml=rows.map(x=>dense
+      ?`<div class="r kr dn${x.k%5===0?' five':''}"><span class="k">${x.k}</span><span class="c">${fmtT(x.cum)}</span><span class="sub">${fmtP(x.pace)}${x.turns?` ↺${x.turns}`:''}</span></div>`
+      :`<div class="r kr five"><span class="k">${x.k}</span><span class="c">${fmtT(x.cum)}<span class="sub">${fmtP(x.pace)}/km${x.turns?` · 轉彎${x.turns}`:''}</span></span></div>`).join('');
+    return `<div class="bandsheet" style="width:${W}mm;height:${L}mm;--rh:${rh.toFixed(3)}mm;--kfs:${kfs}mm">
     <div class="bh" style="height:${HEAD}mm"><b>${fmtT(m.target)}</b><span>均速 ${fmtP(m.avg)}/km</span><span>手錶 ${fmtP(r.watchAvg)}/km</span></div>
     <div class="rows">${rowHtml}</div>
     <div class="bf" style="height:${FOOT}mm"><span>晶片時間(落後目標時)</span><b>B ${fmtT(r.band.b)} · C ${fmtT(r.band.c)}</b></div>
     <div class="ov" style="height:${OVER}mm">重疊黏貼處</div></div>`;
-  $('bandInfo').textContent=`${W} × ${L} mm`;
-  $('band').innerHTML=`<div class="calib"><i></i>校正線:印出後應剛好 100 mm。列印比例請選 100%(不要選「符合頁面」)。沿外框裁下,兩條一樣,一條備用。</div>
-    <div class="pair">${sheet}<div class="copy2">${sheet}</div></div>
-    <p class="hint">A4 直式、列印比例 100%。長度 = 手腕圍 + 20 mm 重疊黏貼處。每 5 公里一列:累計時間,下方小字為這 5 公里的平均配速(公里牌)與轉彎數(60° 以上)。B、C 為目標 +2%、+4% 的備用完賽時間。</p>`;
+  };
+  const set=(title,rows,dense,copies)=>{ const sh=mk(rows,dense); return `<div class="bandset"><h3>${title}</h3><div class="pair">${sh}${copies>1?`<div class="copy2">${sh}</div>`:''}</div></div>`; };
+  const both=type==='both', parts=[];
+  if(type!=='km') parts.push(set('每 5 公里版',five,false,both?1:2));
+  if(type!=='five') parts.push(set('每公里版',per,true,both?1:2));
+  $('bandInfo').textContent=`${W} × ${L} mm${both?'(兩種各一條)':''}`;
+  $('band').innerHTML=`<div class="calib"><i></i>校正線:印出後應剛好 100 mm。列印比例請選 100%(不要選「符合頁面」)。沿外框裁下${both?',兩種版本各一條(各印一頁)':',兩條一樣,一條備用'}。</div>${parts.join('')}
+    <p class="hint">A4 直式、列印比例 100%。長度 = 手腕圍 + 20 mm 重疊黏貼處。<b>每 5 公里版</b>:累計時間,下方小字為這 5 公里的平均配速與轉彎數(60° 以上)。<b>每公里版</b>:每公里一列,依序為公里、累計時間、該公里配速與轉彎數(↺);每 5 公里有粗線,最後一列「終」為終點。B、C 為目標 +2%、+4% 的備用完賽時間。</p>`;
 }
 function downloadPng(){
   if(!model) return;
@@ -340,12 +351,12 @@ function loadGpx(file){
   });
 }
 
-['target','split','sens','tsens','wrist','wfac'].forEach(id=>$(id).addEventListener('input',compute));
+['target','split','sens','tsens','wrist','wfac','bandType'].forEach(id=>$(id).addEventListener('input',compute));
 raceSel.addEventListener('change',()=>{gpxProfile=null;$('gpx').value='';compute();});
 $('gpx').addEventListener('change',e=>e.target.files[0]&&loadGpx(e.target.files[0]));
 $('btnPrint').onclick=()=>print(); $('btnPng').onclick=downloadPng; $('btnCsv').onclick=downloadCsv;
 // ---- 輸入存進網址 ----
-const URL_FIELDS={race:'race',t:'target',split:'split',sens:'sens',tsens:'tsens',wrist:'wrist',wf:'wfac'};
+const URL_FIELDS={race:'race',t:'target',split:'split',sens:'sens',tsens:'tsens',wrist:'wrist',wf:'wfac',band:'bandType'};
 function readUrl(){
   const q=new URLSearchParams(location.search);
   for(const [k,id] of Object.entries(URL_FIELDS)){
