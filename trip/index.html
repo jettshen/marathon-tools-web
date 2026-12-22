@@ -53,6 +53,8 @@
   .ck button { margin-left:auto; }
   canvas { width:100%; display:block; background:#fafbfc; border-radius:8px; }
   .note { font-size:12px; color:var(--mute); line-height:1.6; }
+  .verify { background:#fff6e5; border:1px solid #ffd8a0; color:#7a4a00; border-radius:12px; padding:10px 14px; margin:0 0 14px; font-size:13px; line-height:1.7; }
+  .verify > b:first-child { display:block; margin-bottom:2px; }
   .hint { color:var(--mute); font-size:14px; padding:8px 0; }
   .only-print { display:none; }
   .tabs { display:flex; gap:8px; }
@@ -358,6 +360,7 @@ const pad=n=>String(n).padStart(2,'0');
 // ---------- 後端(賽事資料與行程規劃都在伺服器)----------
 const API='https://otjwimmoinpbmjctfwpl.supabase.co/functions/v1';
 const API_KEY='sb_publishable_Q60g0JKTmY02JGxo1Klgwg_RXhpaFg0';   // 公開金鑰,可放前端
+const VERIFY_NOTE='<div class="verify" role="note"><b>⚠️ 請務必自行查證</b>本頁的賽事說明(起終點、領物、賽日交通、住宿與行程建議等)是根據網路上的公開搜尋結果,用自己的文字整理而成,可能有誤、過時或不完整,也不是主辦單位的官方資訊。出發前請再三對照<b>主辦單位官方網站與最新公告</b>,以及航空、交通與住宿業者的正式資訊,切勿僅依本頁安排。</div>';
 let ORIGINS={}, RD={};          // 出發地清單;賽事資料(依需要向伺服器載入)
 async function api(fn,body){
   let r; try{ r=await fetch(API+'/'+fn,{method:'POST',headers:{'Content-Type':'application/json','apikey':API_KEY,'Authorization':'Bearer '+API_KEY},body:JSON.stringify(body)}); }
@@ -595,7 +598,7 @@ function renderRace(){
   });
   const gearG=['證件與報名','跑步裝備','補給','天氣與恢復'];
   const gear=gearG.map(g=>{const items=state.checklist.filter(c=>c.group===g); return items.length?`<div class="rbox"><h4>${esc(g)}</h4>${items.map(c=>`<div class="ck${c.done?' done':''}" data-id="${c.id}"><input type="checkbox"${c.done?' checked':''}><span>${esc(c.text)}</span></div>`).join('')}</div>`:'';}).join('');
-  $('raceCard').innerHTML=`<h2><span class="bdg">🏁</span>賽日計畫</h2>
+  $('raceCard').innerHTML=`<h2><span class="bdg">🏁</span>賽日計畫</h2>${VERIFY_NOTE}
     <div class="rhead"><div><small>${esc(dayLabel(D))}</small><h3>${esc(R.name)}</h3></div><div><small>起跑時間(${esc(R.next.startBasis||'')})</small><div class="big">${esc(t.startTime||'—')}</div></div>${cd}</div>
     <div class="keys">${keys.map(k=>`<div class="${k[3]||''}" style="--c:${k[2]}"><small>${k[0]}</small><b>${esc(k[1])}</b></div>`).join('')}</div>
     <div class="rgrid">
@@ -627,7 +630,7 @@ function renderTimeline(){
   const rows=[...state.events.map(e=>({...e,k:'ev'})),...state.legs.filter(l=>l.date&&l.time).map(l=>({id:l.id,date:l.date,time:l.time,k:'leg',l}))]
     .sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
   if(!rows.length){ $('timelineCard').innerHTML='<h2><span class="bdg">2</span>行程時間軸</h2><div class="hint">按上方「一鍵產生」就會排出每天的行程。</div>'; return; }
-  let cur='', h='<h2><span class="bdg">2</span>行程時間軸</h2><div class="days">';
+  let cur='', h='<h2><span class="bdg">2</span>行程時間軸</h2>'+VERIFY_NOTE+'<div class="days">';
   rows.forEach(r=>{
     if(r.date!==cur){
       if(cur) h+='</div>'; cur=r.date; const n=dayDiff(r.date,D);
@@ -661,7 +664,7 @@ function renderTodo(){
   }
   if(!bibDone) items.push(`<li><b>訂住宿(${dayLabel(arrive)} ~ ${dayLabel(depart)})</b><p>只給區域建議,不是即時空房或價格。</p>${R.stays.map(a=>`<div class="stay"><b>${esc(a.area)}</b><span class="tag${a.basis==='source'?'':' inf'}">${a.basis==='source'?'依旅遊資料':'依動線推論'}</span><p>${esc(a.why)}</p><div class="links"><a target="_blank" rel="noopener" href="https://www.booking.com/searchresults.html?ss=${encQ(a.q)}&checkin=${arrive}&checkout=${depart}&group_adults=${people}">Booking.com 搜尋</a><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encQ('hotels near '+a.q)}">地圖看周邊旅館</a></div></div>`).join('')}</li>`);
   items.push(`<li><b>確認主辦單位的公告</b><p><b style="font-weight:600">領物:</b>${esc(R.expo.place)}。${esc(R.expo.note)}</p><p><b style="font-weight:600">起跑:</b>${esc(R.start)}</p><p>${esc(R.typical)}。資料來源:${R.sources.map(([l,u])=>`<a target="_blank" rel="noopener" href="${u}">${esc(l)}</a>`).join('、')}。整理自過往公開資訊,每年可能不同,請以當年公告為準。</p></li>`);
-  $('todoCard').innerHTML=`<h2><span class="bdg">3</span>接下來要做的事</h2><ol class="todo">${items.join('')}</ol>`;
+  $('todoCard').innerHTML=`<h2><span class="bdg">3</span>接下來要做的事</h2>${VERIFY_NOTE}<ol class="todo">${items.join('')}</ol>`;
 }
 async function applyDep(p){
   const t=state.trip;
@@ -868,6 +871,6 @@ load(); renderAll();
   renderAll(); save();
 })();
 </script>
-<footer class="copy"><div>© 2026 jettshen　版權所有,保留一切權利 (All rights reserved)。</div><div>非官方工具,賽事資訊以各主辦單位公告為準。賽事日期與起跑時間為 2026/12/21 的網路查詢快照,請再以官網確認。</div><div>賽事名稱、地名與商標屬各自權利人所有,本站為獨立的非官方工具,與任何主辦單位或贊助商無關,亦無合作、贊助或背書關係。</div><div>你輸入的行程只存在你的瀏覽器;計算時參數會送到伺服器處理,不會寫入資料庫,只記錄去識別化的請求次數以防濫用。</div></footer>
+<footer class="copy"><div>© 2026 jettshen　版權所有,保留一切權利 (All rights reserved)。</div><div>非官方工具,賽事資訊以各主辦單位公告為準。賽事日期與起跑時間為 2026/12/21 的網路查詢快照,請再以官網確認。</div><div>賽事說明文字係依網路公開搜尋結果以自己的文字整理,可能有誤或過時,請務必再三向主辦單位官方公告查證。</div><div>賽事名稱、地名與商標屬各自權利人所有,本站為獨立的非官方工具,與任何主辦單位或贊助商無關,亦無合作、贊助或背書關係。</div><div>你輸入的行程只存在你的瀏覽器;計算時參數會送到伺服器處理,不會寫入資料庫,只記錄去識別化的請求次數以防濫用。</div></footer>
 </body>
 </html>
