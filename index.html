@@ -50,6 +50,7 @@
   #bandCard { overflow-x:auto; }
   #anaCard h3 { font-size:14px; margin:14px 0 6px; } #anaCard table { width:100%; border-collapse:collapse; font-size:13px; } #anaCard th,#anaCard td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:right; } #anaCard th:first-child,#anaCard td:first-child { text-align:left; } #anaCard .tbw { overflow-x:auto; }
   #anaCard .hd { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; color:#fff; } #anaCard .hd.steep { background:#d9480f; } #anaCard .hd.mid { background:#f08c00; } #anaCard .hd.easy { background:#2f9e44; }
+  #anaCard ol.guide { margin:0; padding-left:22px; font-size:14px; line-height:1.9; } #anaCard ol.guide li.bigt { color:#d9480f; font-weight:600; }
   #anaCard .tchips { display:flex; flex-wrap:wrap; gap:6px; } #anaCard .tchips span { background:var(--bg); border-radius:999px; padding:3px 10px; font-size:13px; }
   #band { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   #band .calib, #band .copy2 { display:none; }
@@ -303,6 +304,7 @@ function downloadCsv(){
 }
 
 // ---- 2D 路線與轉彎(資料來自伺服器,已降低解析度)----
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderAnalysis(){
   const c=$('anaCard'), r=model.res, a=r.analysis;
   if(!a){ c.hidden=true; return; }
@@ -312,17 +314,19 @@ function renderAnalysis(){
   const desc=a.descents.map(x=>`<tr><td>${x.from}–${x.to} km</td><td>${x.len} km</td><td>−${x.gain} m</td><td>${x.avg}%</td><td>${x.max}%</td><td></td></tr>`).join('');
   const head='<tr><th>位置</th><th>長度</th><th>高度差</th><th>平均坡度</th><th>最陡 300 m</th><th>難度</th></tr>';
   let h=`<div class="sum"><div>總爬升<b>+${Math.round(model.up)} m</b></div><div>總下降<b>−${Math.round(model.down)} m</b></div><div>明顯上坡<b>${a.climbs.length} 段</b></div><div>明顯下坡<b>${a.descents.length} 段</b></div></div>`;
+  const g=a.guide;
+  if(g){
+    const tc=a.turnCounts;
+    h+=`<h3 style="margin-top:12px">路況導覽</h3><p style="margin:0 0 8px;font-size:14px"><b>${esc(g.headline)}</b></p>`;
+    if(tc) h+=`<div class="sum" style="margin-bottom:8px"><div>一般轉彎 60–90°<b>${tc.normal} 處</b></div><div>大轉彎 90–140°<b>${tc.big} 處</b></div><div>迴轉 140° 以上<b>${tc.uturn} 處</b></div></div>`;
+    h+=`<ol class="guide">${g.items.map(x=>`<li class="${x.big?'bigt':''}">${esc(x.text)}</li>`).join('')}</ol>`;
+  }
   if(a.flat) h+='<p class="note" style="margin:10px 0 0">此賽事的海拔為平路估算或幾乎沒有起伏,不列出上坡與下坡段。</p>';
   else{
     h+='<h3>上坡段</h3>'+(clim?`<div class="tbw"><table>${head}${clim}</table></div>`:'<p class="note" style="margin:0">沒有達到標準(高度差 10 m 以上、長度 0.3 km 以上)的上坡。</p>');
     if(desc) h+=`<h3>下坡段</h3><div class="tbw"><table>${head}${desc}</table></div>`;
     h+='<p class="note" style="margin:8px 0 0">難度:平均坡度 3.5% 以上或最陡處 6% 以上為「陡」,1.5% 以上為「中」,其餘為「緩」。起伏小於 6 m 視為雜訊,不拆段。</p>';
   }
-  if(a.turns){
-    const t=a.turns, n1=t.filter(x=>Math.abs(x.angle)<90).length, n2=t.filter(x=>Math.abs(x.angle)>=90&&Math.abs(x.angle)<140).length, n3=t.filter(x=>Math.abs(x.angle)>=140).length;
-    h+=`<h3>轉彎角度</h3><div class="sum"><div>60–90°<b>${n1} 處</b></div><div>90–140°<b>${n2} 處</b></div><div>140° 以上(迴轉)<b>${n3} 處</b></div></div>`;
-    h+=t.length?`<div class="tchips" style="margin-top:8px">${t.map(x=>`<span>${x.km.toFixed(1)} km ${x.angle>0?'↱ 右':'↰ 左'} ${Math.abs(x.angle)}°</span>`).join('')}</div>`:'<p class="note" style="margin:8px 0 0">沒有 60° 以上的轉彎。</p>';
-  } else h+='<h3>轉彎角度</h3><p class="note" style="margin:0">這個賽事沒有路線座標資料,無法分析轉彎。</p>';
   h+='<p class="note" style="margin:10px 0 0">依內建路線與海拔計算的近似值(海拔來源見下方說明),不是主辦單位資料;實際坡度與轉彎位置請以現場為準。</p>';
   $('anaBody').innerHTML=h;
 }
