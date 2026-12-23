@@ -51,6 +51,7 @@
   #anaCard h3 { font-size:14px; margin:14px 0 6px; } #anaCard table { width:100%; border-collapse:collapse; font-size:13px; } #anaCard th,#anaCard td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:right; } #anaCard th:first-child,#anaCard td:first-child { text-align:left; } #anaCard .tbw { overflow-x:auto; }
   #anaCard .hd { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; color:#fff; } #anaCard .hd.steep { background:#d9480f; } #anaCard .hd.mid { background:#f08c00; } #anaCard .hd.easy { background:#2f9e44; }
   #anaCard ol.guide { margin:0; padding-left:22px; font-size:14px; line-height:1.9; } #anaCard ol.guide li.bigt { color:#d9480f; font-weight:600; }
+  #anaCard ol.guide li .kmb { display:inline-block; min-width:74px; text-align:center; background:#fff3bf; color:#5f3b00; border-radius:6px; padding:0 8px; margin-right:6px; font-weight:700; font-variant-numeric:tabular-nums; } #anaCard ol.guide li.bigt .kmb { background:#ffe3d6; color:#a63a0b; }
   #anaCard ol.guide li small.tip { display:block; font-weight:400; font-size:12.5px; line-height:1.6; color:#495057; }
   #anaCard .tchips { display:flex; flex-wrap:wrap; gap:6px; } #anaCard .tchips span { background:var(--bg); border-radius:999px; padding:3px 10px; font-size:13px; }
   #band { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
@@ -320,7 +321,7 @@ function renderAnalysis(){
     const tc=a.turnCounts;
     h+=`<h3 style="margin-top:12px">路況導覽</h3><p style="margin:0 0 8px;font-size:14px"><b>${esc(g.headline)}</b></p>`;
     if(tc) h+=`<div class="sum" style="margin-bottom:8px"><div>一般轉彎 60–90°<b>${tc.normal} 處</b></div><div>大轉彎 90–140°<b>${tc.big} 處</b></div><div>迴轉 140° 以上<b>${tc.uturn} 處</b></div></div>`;
-    h+=`<ol class="guide">${g.items.map(x=>`<li class="${x.big?'bigt':''}">${esc(x.text)}${x.tip?`<small class="tip">建議:${esc(x.tip)}</small>`:''}</li>`).join('')}</ol>`;
+    h+=`<ol class="guide">${g.items.map(x=>`<li class="${x.big?'bigt':''}">${x.label?`<span class="kmb">${esc(x.label)}</span> ${esc(x.body)}`:esc(x.text)}${x.tip?`<small class="tip">建議(${esc(x.label||'')}):${esc(x.tip)}</small>`:''}</li>`).join('')}</ol>`;
   }
   if(a.flat) h+='<p class="note" style="margin:10px 0 0">此賽事的海拔為平路估算或幾乎沒有起伏,不列出上坡與下坡段。</p>';
   else{
