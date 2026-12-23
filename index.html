@@ -321,7 +321,7 @@ function renderAnalysis(){
     const tc=a.turnCounts;
     h+=`<h3 style="margin-top:12px">路況導覽</h3><p style="margin:0 0 8px;font-size:14px"><b>${esc(g.headline)}</b></p>`;
     if(tc) h+=`<div class="sum" style="margin-bottom:8px"><div>一般轉彎 60–90°<b>${tc.normal} 處</b></div><div>大轉彎 90–140°<b>${tc.big} 處</b></div><div>迴轉 140° 以上<b>${tc.uturn} 處</b></div></div>`;
-    h+=`<ol class="guide">${g.items.map(x=>`<li class="${x.big?'bigt':''}">${x.label?`<span class="kmb">${esc(x.label)}</span> ${esc(x.body)}`:esc(x.text)}${x.tip?`<small class="tip">建議(${esc(x.label||'')}):${esc(x.tip)}</small>`:''}</li>`).join('')}</ol>`;
+    h+=`<ol class="guide">${g.items.map(x=>`<li class="${x.big?'bigt':''}">${x.label?`<span class="kmb">${esc(x.label)}</span> ${esc(x.body)}`:esc(x.text)}${x.tip?`<small class="tip">建議:${esc(x.tip)}</small>`:''}</li>`).join('')}</ol>`;
   }
   if(a.flat) h+='<p class="note" style="margin:10px 0 0">此賽事的海拔為平路估算或幾乎沒有起伏,不列出上坡與下坡段。</p>';
   else{
