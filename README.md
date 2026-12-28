@@ -4,6 +4,7 @@
 
 - `index.html`:配速手環產生器
 - `trip/index.html`:賽事旅行規劃(行程時間軸、賽日計畫、預算與清單、匯出 Excel)
+- `race/<賽事>/index.html`:各賽事的靜態介紹頁(自動產生,請勿手改)
 
 © 2026 jettshen. All rights reserved. 詳見 `LICENSE`。非官方工具,賽事資訊以主辦單位公告為準。
 

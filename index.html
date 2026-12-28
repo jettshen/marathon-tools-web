@@ -9,14 +9,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>賽事配速手環產生器</title>
-<meta name="description" content="輸入目標完賽時間,依坡度與轉彎算出每公里配速,輸出可列印的手環與手機桌布。">
+<title>馬拉松配速手環產生器|全馬每公里配速表</title>
+<meta name="description" content="免費的馬拉松配速手環產生器:輸入全馬目標完賽時間,依坡度與轉彎算出每公里配速,可列印手環或存成手機桌布。">
 <meta name="google-site-verification" content="GsbVzeWt0iKbIrbWC-JswqL-evA4saH9j8tIsMRuBaw" />
 <meta name="author" content="jettshen">
 <meta name="copyright" content="© 2026 jettshen. All rights reserved.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="賽事配速手環產生器">
-<meta property="og:description" content="輸入目標完賽時間,依坡度與轉彎算出每公里配速,輸出可列印的手環與手機桌布。">
+<meta property="og:title" content="馬拉松配速手環產生器|全馬每公里配速表">
+<meta property="og:description" content="免費的馬拉松配速手環產生器:輸入全馬目標完賽時間,依坡度與轉彎算出每公里配速,可列印手環或存成手機桌布。">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:url" content="https://jettshen.github.io/marathon-tools-web/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%83%3C/text%3E%3C/svg%3E">
@@ -94,10 +94,11 @@
   footer.copy { max-width:1200px; margin:0 auto; padding:18px 16px 36px; text-align:center; font-size:12px; line-height:1.9; color:#6b7380; }
   @media print { footer.copy { padding:2mm 0 0; font-size:7pt; } }
 </style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "馬拉松配速手環產生器", "url": "https://jettshen.github.io/marathon-tools-web/", "description": "免費的馬拉松配速手環產生器:輸入全馬目標完賽時間,依坡度與轉彎算出每公里配速,可列印手環或存成手機桌布。", "inLanguage": "zh-Hant-TW", "applicationCategory": "SportsApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "TWD"}}</script>
 </head>
 <body>
 <header>
-  <h1>🏃 賽事配速手環產生器</h1>
+  <h1>🏃 馬拉松配速手環產生器</h1>
   <p>選賽事、輸入目標時間，依各公里坡度調整配速。可列印剪下貼在手腕，或存成手機桌布。</p>
 </header>
 <main>
@@ -170,6 +171,20 @@
   <section class="card" id="about" style="margin-top:14px">
     <h2 style="margin:0 0 8px;font-size:17px">關於這個工具</h2>
     <p style="margin:0 0 10px;font-size:14px;line-height:1.8">這是免費的馬拉松配速手環產生器。選擇賽事、輸入目標完賽時間(例如全馬 4:30:00),它會依照賽道的上下坡與轉彎,算出每一公里建議的配速與累計時間,並輸出可以列印、剪下貼在手腕上的配速手環,也可以存成手機桌布或下載 CSV。賽事包含臺北、香港、大阪、東京、波士頓、倫敦、柏林、芝加哥、紐約、檀香山等馬拉松,以及平路全馬、半馬等通用選項。</p>
+    <h3 style="margin:12px 0 4px;font-size:15px">各賽事配速表</h3>
+    <ul style="margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.8">
+      <li><a href="race/taipei/">渣打臺北公益馬拉松配速表</a></li>
+      <li><a href="race/hongkong/">渣打香港馬拉松配速表</a></li>
+      <li><a href="race/osaka/">大阪馬拉松配速表</a></li>
+      <li><a href="race/tokyo/">東京馬拉松配速表</a></li>
+      <li><a href="race/boston/">波士頓馬拉松配速表</a></li>
+      <li><a href="race/london/">倫敦馬拉松配速表</a></li>
+      <li><a href="race/berlin/">柏林馬拉松配速表</a></li>
+      <li><a href="race/chicago/">芝加哥馬拉松配速表</a></li>
+      <li><a href="race/nyc/">紐約馬拉松配速表</a></li>
+      <li><a href="race/honolulu/">檀香山馬拉松配速表</a></li>
+      <li><a href="race/wanjinshi/">萬金石馬拉松配速表</a></li>
+    </ul>
     <h3 style="margin:12px 0 4px;font-size:15px">使用方式</h3>
     <ol style="margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.8">
       <li>選擇賽事,輸入目標完賽時間。</li>
